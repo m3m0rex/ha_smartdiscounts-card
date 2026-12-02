@@ -211,5 +211,16 @@
   "e_label": "Nome personalizzato per «{tab}» (vuoto = predefinito)",
   "e_tab_counts": "Mostra i contatori sulle schede (es. «· 3»)",
   "e_tab_icons": "Mostra le icone sulle schede (🛒 🏷️ ⭐)",
-  "e_shop_clear": "Mostra il pulsante «Rimuovi completati»"
+  "e_shop_clear": "Mostra il pulsante «Rimuovi completati»",
+  "app_btn": "Icona app",
+  "app_title": "Come icona nella schermata Home",
+  "app_lead": "Un’icona nella schermata Home che apre direttamente questa pagina nell’app Home Assistant.",
+  "app_1": "Tocca «Apri impostazioni dell’app»: l’indirizzo viene copiato.",
+  "app_2": "Nelle impostazioni scegli «Gestisci scorciatoie».",
+  "app_3": "Crea una scorciatoia, incolla l’indirizzo come destinazione e tocca «Aggiungi alla schermata Home».",
+  "app_copy": "Copia indirizzo",
+  "app_open": "Apri impostazioni dell’app",
+  "app_copied": "Indirizzo copiato",
+  "app_copy_failed": "Impossibile copiare",
+  "e_app_hint": "Mostra il pulsante «📲 Icona app» (solo nell’app Home Assistant su Android)"
 }

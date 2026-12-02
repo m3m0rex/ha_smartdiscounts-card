@@ -211,5 +211,16 @@
   "e_label": "Own name for \"{tab}\" (empty = default)",
   "e_tab_counts": "Show counters on the tabs (e.g. \"· 3\")",
   "e_tab_icons": "Show icons on the tabs (🛒 🏷️ ⭐)",
-  "e_shop_clear": "Show the \"Remove completed\" button"
+  "e_shop_clear": "Show the \"Remove completed\" button",
+  "app_btn": "App icon",
+  "app_title": "As an app icon on the home screen",
+  "app_lead": "An icon on the home screen that opens this page directly in the Home Assistant app.",
+  "app_1": "Tap \"Open app settings\" – the address is copied on the way.",
+  "app_2": "In the settings, choose \"Manage shortcuts\".",
+  "app_3": "Create a shortcut, paste the address as its target and tap \"Add to home screen\".",
+  "app_copy": "Copy address",
+  "app_open": "Open app settings",
+  "app_copied": "Address copied",
+  "app_copy_failed": "Could not copy",
+  "e_app_hint": "Show the \"📲 App icon\" button (only in the Home Assistant app on Android)"
 }

@@ -1079,7 +1079,38 @@ class SmartDiscountsCard extends HTMLElement {
     const ts = this._sources().map((s) => this._hass.states[s.entity].last_updated).filter(Boolean).sort().pop();
     let when = "";
     try { when = ts ? new Date(ts).toLocaleString(this._hass.language || "de", { dateStyle: "short", timeStyle: "short" }) : ""; } catch (e) { /* */ }
-    return h("div", { class: "foot" }, this._addPick(), when ? `${this._t.stand} ${when}` : "");
+    const app = this._appShortcut();
+    const foot = h("div", { class: "foot" }, this._addPick(), when ? `${this._t.stand} ${when}` : "", app ? " " : "", app ? app.button : null);
+    return app && app.panel ? h("div", {}, foot, app.panel) : foot;
+  }
+  // 📲 In der Home-Assistant-App unter Android: Verknüpfung auf dem Startbildschirm, die diese Seite öffnet. Die App kennt nur
+  // „Einstellungen zeigen“ (External Bus „config_screen/show“); zu „Verknüpfungen verwalten“ führt kein direkter Sprung.
+  _appShortcut() {
+    const t = this._t, ext = this._hass && this._hass.auth && this._hass.auth.external;
+    const ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+    if (this._config.show_app_hint === false || !ext || !ext.config || !ext.config.hasSettingsScreen || !/Home ?Assistant\//i.test(ua) || !/Android/i.test(ua)) return null;
+    const button = h("button", { type: "button", class: "btn", "aria-expanded": String(!!this._appOpen), onclick: () => { this._appOpen = !this._appOpen; this._appMsg = ""; this._render(); } }, "📲 " + t.app_btn);
+    if (!this._appOpen) return { button };
+    const path = location.pathname;
+    const copy = async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(path); ok = true; } catch (e) {
+        try {
+          const ta = h("textarea", { style: "position:fixed;left:-999px;top:0;opacity:0", "aria-hidden": "true" });
+          ta.value = path; this.shadowRoot.append(ta); ta.select(); ok = document.execCommand("copy"); ta.remove();
+        } catch (e2) { ok = false; }
+      }
+      this._appMsg = ok ? "✓ " + t.app_copied : t.app_copy_failed;
+    };
+    const panel = h("div", { class: "staged", style: "margin-top:10px;text-align:left" }, h("div", { class: "bh" }, "📲 " + t.app_title),
+      h("div", { class: "foot", style: "text-align:left;padding:0 0 6px" }, t.app_lead),
+      h("code", { style: "display:block;padding:6px 8px;border:1px solid var(--divider-color,#ddd);border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, path),
+      h("ol", { class: "foot", style: "text-align:left;margin:8px 0;padding:0 0 0 20px" }, [t.app_1, t.app_2, t.app_3].map((x) => h("li", {}, x))),
+      h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
+        h("button", { type: "button", class: "btn", onclick: async () => { await copy(); this._render(); } }, t.app_copy),
+        h("button", { type: "button", class: "btn pri", onclick: async () => { await copy(); try { ext.fireMessage({ type: "config_screen/show" }); } catch (e) { this._appMsg = t.app_copy_failed; } this._render(); } }, t.app_open),
+        this._appMsg ? h("span", { role: "status" }, this._appMsg) : null));
+    return { button, panel };
   }
   // Ziel für neue Artikel: Wahl dieses Benutzers in der Karte (nur eigene Quell-Listen der kombinierten Liste, je
   // Benutzer und Browser gemerkt) → sonst "add_to" der Karte → sonst die Liste selbst (deren Standard-Liste)

@@ -211,5 +211,16 @@
   "e_label": "Własna nazwa dla „{tab}” (puste = domyślna)",
   "e_tab_counts": "Pokaż liczniki na zakładkach (np. „· 3”)",
   "e_tab_icons": "Pokaż ikony na kartach (🛒 🏷️ ⭐)",
-  "e_shop_clear": "Pokaż przycisk „Usuń ukończone”"
+  "e_shop_clear": "Pokaż przycisk „Usuń ukończone”",
+  "app_btn": "Ikona aplikacji",
+  "app_title": "Jako ikona na ekranie głównym",
+  "app_lead": "Ikona na ekranie głównym, która otwiera tę stronę bezpośrednio w aplikacji Home Assistant.",
+  "app_1": "Dotknij „Otwórz ustawienia aplikacji” – adres zostanie przy tym skopiowany.",
+  "app_2": "W ustawieniach wybierz „Zarządzaj skrótami”.",
+  "app_3": "Utwórz skrót, wklej adres jako cel i dotknij „Dodaj do ekranu głównego”.",
+  "app_copy": "Kopiuj adres",
+  "app_open": "Otwórz ustawienia aplikacji",
+  "app_copied": "Adres skopiowany",
+  "app_copy_failed": "Nie udało się skopiować",
+  "e_app_hint": "Pokaż przycisk „📲 Ikona aplikacji” (tylko w aplikacji Home Assistant na Androidzie)"
 }

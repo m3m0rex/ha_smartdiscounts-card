@@ -211,5 +211,16 @@
   "e_label": "Nombre propio para «{tab}» (vacío = predeterminado)",
   "e_tab_counts": "Mostrar contadores en las pestañas (p. ej. «· 3»)",
   "e_tab_icons": "Mostrar iconos en las pestañas (🛒 🏷️ ⭐)",
-  "e_shop_clear": "Mostrar el botón «Quitar completados»"
+  "e_shop_clear": "Mostrar el botón «Quitar completados»",
+  "app_btn": "Icono de app",
+  "app_title": "Como icono en la pantalla de inicio",
+  "app_lead": "Un icono en la pantalla de inicio que abre esta página directamente en la app de Home Assistant.",
+  "app_1": "Toca «Abrir ajustes de la app»: la dirección se copia al hacerlo.",
+  "app_2": "En los ajustes, elige «Gestionar accesos directos».",
+  "app_3": "Crea un acceso directo, pega la dirección como destino y toca «Añadir a la pantalla de inicio».",
+  "app_copy": "Copiar dirección",
+  "app_open": "Abrir ajustes de la app",
+  "app_copied": "Dirección copiada",
+  "app_copy_failed": "No se pudo copiar",
+  "e_app_hint": "Mostrar el botón «📲 Icono de app» (solo en la app de Home Assistant en Android)"
 }

@@ -211,5 +211,16 @@
   "e_label": "Eigener Name für „{tab}“ (leer = Standard)",
   "e_tab_counts": "Zähler an den Reitern anzeigen (z. B. „· 3“)",
   "e_tab_icons": "Symbole an den Reitern anzeigen (🛒 🏷️ ⭐)",
-  "e_shop_clear": "Knopf „Erledigte entfernen“ anzeigen"
+  "e_shop_clear": "Knopf „Erledigte entfernen“ anzeigen",
+  "app_btn": "App-Symbol",
+  "app_title": "Als App-Symbol auf den Startbildschirm",
+  "app_lead": "Ein Symbol auf dem Startbildschirm, das in der Home-Assistant-App direkt diese Seite öffnet.",
+  "app_1": "„App-Einstellungen öffnen“ antippen – die Adresse wird dabei kopiert.",
+  "app_2": "In den Einstellungen „Verknüpfungen verwalten“ wählen.",
+  "app_3": "Neue Verknüpfung anlegen, die Adresse als Ziel einfügen und „Zum Startbildschirm hinzufügen“ antippen.",
+  "app_copy": "Adresse kopieren",
+  "app_open": "App-Einstellungen öffnen",
+  "app_copied": "Adresse kopiert",
+  "app_copy_failed": "Kopieren nicht möglich",
+  "e_app_hint": "Knopf „📲 App-Symbol“ anzeigen (nur in der Home-Assistant-App unter Android)"
 }

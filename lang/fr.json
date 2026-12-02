@@ -211,5 +211,16 @@
   "e_label": "Nom personnalisé pour « {tab} » (vide = par défaut)",
   "e_tab_counts": "Afficher les compteurs sur les onglets (p. ex. « · 3 »)",
   "e_tab_icons": "Afficher les icônes sur les onglets (🛒 🏷️ ⭐)",
-  "e_shop_clear": "Afficher le bouton « Supprimer les éléments cochés »"
+  "e_shop_clear": "Afficher le bouton « Supprimer les éléments cochés »",
+  "app_btn": "Icône d’appli",
+  "app_title": "Comme icône sur l’écran d’accueil",
+  "app_lead": "Une icône sur l’écran d’accueil qui ouvre directement cette page dans l’application Home Assistant.",
+  "app_1": "Touchez « Ouvrir les réglages de l’application » – l’adresse est copiée au passage.",
+  "app_2": "Dans les réglages, choisissez « Gérer les raccourcis ».",
+  "app_3": "Créez un raccourci, collez l’adresse comme cible et touchez « Ajouter à l’écran d’accueil ».",
+  "app_copy": "Copier l’adresse",
+  "app_open": "Ouvrir les réglages de l’application",
+  "app_copied": "Adresse copiée",
+  "app_copy_failed": "Copie impossible",
+  "e_app_hint": "Afficher le bouton « 📲 Icône d’appli » (uniquement dans l’application Home Assistant sous Android)"
 }

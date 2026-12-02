@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.40] – 2026-12-02
+
+### Added
+
+- **"📲 App icon" in the Home Assistant app (Android).** A small button in the footer of "All offers" and the
+  watch list copies the address of the current page and opens the app settings, where "Manage shortcuts" puts an
+  icon for this page on the home screen. The app offers no direct jump to the shortcuts, so the last two taps are
+  described next to the button. `show_app_hint: false` (visual editor → *Header and tabs*) hides it.
+
 ## [1.3.39] – 2026-11-28
 
 ### Fixed

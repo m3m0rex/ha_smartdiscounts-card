@@ -76,6 +76,7 @@ list: todo.einkauf        # optional: irgendeine To-do-Liste von Home Assistant
 | `label_shop`, `label_all`, `label_watch` | – | Eigener Name für den Reiter „Meine Einkaufsliste“, „Alle Angebote“ bzw. „Merkliste“, z. B. `label_all: "🛒 Prospekte"`. Leer = der übliche Name mit Symbol. |
 | `show_tab_counts` | `true` | `false` blendet die Zähler an den Reitern aus („· 3“). |
 | `show_tab_icons` | `true` | `false` blendet die Symbole an den Reitern aus (🛒 🏷️ ⭐). Eigene Namen behalten das Symbol. |
+| `show_app_hint` | `true` | `false` blendet den Knopf „📲 App-Symbol“ aus. Er erscheint nur in der Home-Assistant-App unter Android und hilft, diese Seite auf den Startbildschirm zu legen. |
 | `tabs` | `[shop, all, watch]` | Welche Reiter in welcher Reihenfolge – z. B. `[all, watch]`; bei nur einem Reiter entfällt die Leiste |
 | `group_by` | `store` | „Alle Angebote“ nach `store` (Markt) oder `category` (Kategorie) einsortieren; 🗂️ in der Karte schaltet um |
 | `categories_open` | `true` | Kategorien ausgeklappt; `false` = zugeklappt starten |
