@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.43] – 2026-12-04
+
+### Fixed
+
+- **Further offers in a watch list card are readable.** They used the wide row from "All offers", so in the narrow
+  card the product name broke after every few letters and the store line was cut off. They now look like the first
+  hit: picture, name above the price, store and validity below, counter on the right.
+
 ## [1.3.42] – 2026-12-04
 
 ### Added
