@@ -708,10 +708,11 @@ class SmartDiscountsCard extends HTMLElement {
       h("div", { class: "wh" }, h("span", { class: "nm" }, this._watchName(x.term, name(x))), best.today ? h("span", { class: "wpill" }, t.today) : null, remove(x.term)),
       h("div", { class: "wm" }, thumb(best), priceBlock(best), this._slot(best)),
       also(others(list, best)),
-      list.length > 1 ? h("div", { class: "wmore" }, h("button", { type: "button", class: "wrm", "aria-expanded": String(more.has(x.term.name)),
+      // watch_all_offers: alle Treffer stehen gleich da, ohne Aufklappen
+      list.length > 1 ? h("div", { class: "wmore" }, c.watch_all_offers ? null : h("button", { type: "button", class: "wrm", "aria-expanded": String(more.has(x.term.name)),
         onclick: () => { if (more.has(x.term.name)) more.delete(x.term.name); else more.add(x.term.name); this._render(); } },
         more.has(x.term.name) ? t.wv_less : t.wv_more.replace("{n}", list.length - 1)),
-        more.has(x.term.name) ? h("div", { class: "lrows" }, list.filter((o) => o !== best).map(row)) : null) : null,
+        c.watch_all_offers || more.has(x.term.name) ? h("div", { class: "lrows" }, list.filter((o) => o !== best).map(row)) : null) : null,
       // gilt jetzt etwas, und die Vorschau hat es demnächst auch: kurz dazu
       !soonCard && x.next.length ? h("div", { class: "also" }, h("span", {}, `📅 ${t.from} ${this._day(x.next[0].from)}:`), this._storeBadge(x.next[0]), this._money(x.next[0].full ?? x.next[0].price)) : null);
     const sec = (cls, label, n) => h("div", { class: "wsec" }, h("span", { class: `wdot ${cls}` }), label, h("small", {}, String(n)));

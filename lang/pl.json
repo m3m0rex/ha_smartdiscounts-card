@@ -224,5 +224,6 @@
   "app_copy_failed": "Nie udało się skopiować",
   "e_app_hint": "Pokaż przycisk „📲 Ikona aplikacji” (tylko w aplikacji Home Assistant na Androidzie)",
   "wv_more": "Pokaż {n} kolejnych promocji",
-  "wv_less": "Pokaż mniej"
+  "wv_less": "Pokaż mniej",
+  "e_watch_all": "Pokazuj od razu wszystkie promocje obserwowanego produktu (bez rozwijania)"
 }

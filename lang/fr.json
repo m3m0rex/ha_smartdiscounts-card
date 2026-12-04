@@ -224,5 +224,6 @@
   "app_copy_failed": "Copie impossible",
   "e_app_hint": "Afficher le bouton « 📲 Icône d’appli » (uniquement dans l’application Home Assistant sous Android)",
   "wv_more": "Afficher {n} autres promos",
-  "wv_less": "Afficher moins"
+  "wv_less": "Afficher moins",
+  "e_watch_all": "Afficher d’emblée toutes les promos d’un produit surveillé (sans déplier)"
 }

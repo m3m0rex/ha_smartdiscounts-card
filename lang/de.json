@@ -224,5 +224,6 @@
   "app_copy_failed": "Kopieren nicht möglich",
   "e_app_hint": "Knopf „📲 App-Symbol“ anzeigen (nur in der Home-Assistant-App unter Android)",
   "wv_more": "{n} weitere Angebote zeigen",
-  "wv_less": "Weniger zeigen"
+  "wv_less": "Weniger zeigen",
+  "e_watch_all": "Alle Angebote zu einem gemerkten Produkt gleich anzeigen (ohne Aufklappen)"
 }

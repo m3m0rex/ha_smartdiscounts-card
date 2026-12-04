@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.42] – 2026-12-04
+
+### Added
+
+- **`watch_all_offers: true`** (visual editor → *Watch list*) lists every offer for a watched product right away
+  in the normal view, without tapping "Show n more offers".
+
 ## [1.3.41] – 2026-12-04
 
 ### Fixed

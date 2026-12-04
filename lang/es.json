@@ -224,5 +224,6 @@
   "app_copy_failed": "No se pudo copiar",
   "e_app_hint": "Mostrar el botón «📲 Icono de app» (solo en la app de Home Assistant en Android)",
   "wv_more": "Mostrar {n} ofertas más",
-  "wv_less": "Mostrar menos"
+  "wv_less": "Mostrar menos",
+  "e_watch_all": "Mostrar enseguida todas las ofertas de un producto seguido (sin desplegar)"
 }
