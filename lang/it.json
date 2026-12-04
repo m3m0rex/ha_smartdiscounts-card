@@ -222,5 +222,7 @@
   "app_open": "Apri impostazioni dell’app",
   "app_copied": "Indirizzo copiato",
   "app_copy_failed": "Impossibile copiare",
-  "e_app_hint": "Mostra il pulsante «📲 Icona app» (solo nell’app Home Assistant su Android)"
+  "e_app_hint": "Mostra il pulsante «📲 Icona app» (solo nell’app Home Assistant su Android)",
+  "wv_more": "Mostra altre {n} offerte",
+  "wv_less": "Mostra meno"
 }

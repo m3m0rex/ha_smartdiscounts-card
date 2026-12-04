@@ -222,5 +222,7 @@
   "app_open": "Ouvrir les réglages de l’application",
   "app_copied": "Adresse copiée",
   "app_copy_failed": "Copie impossible",
-  "e_app_hint": "Afficher le bouton « 📲 Icône d’appli » (uniquement dans l’application Home Assistant sous Android)"
+  "e_app_hint": "Afficher le bouton « 📲 Icône d’appli » (uniquement dans l’application Home Assistant sous Android)",
+  "wv_more": "Afficher {n} autres promos",
+  "wv_less": "Afficher moins"
 }

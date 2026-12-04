@@ -176,6 +176,14 @@ function dealsForCached(offers, name, mode = "word") {
   if (!m.has(k)) m.set(k, dealsFor(offers, name, mode));
   return m.get(k);
 }
+// Alle Treffer zu einem Namen, günstigstes zuerst – auch mehrere je Markt (Merkliste: „Pizza“ trifft die Pizza und den Pizza-Fleischkäse)
+function dealsAllCached(offers, name, mode = "word") {
+  let m = _dealMemo.get(offers);
+  if (!m) { m = new Map(); _dealMemo.set(offers, m); }
+  const k = `all|${mode}|${name}`;
+  if (!m.has(k)) m.set(k, offers.filter((o) => matches(name, o.name, mode)).sort(cheaper));
+  return m.get(k);
+}
 // Günstigster Einkauf: Welcher Markt deckt die meisten Artikel der Liste ab und kostet dafür am wenigsten – und lohnt
 // es sich, zwei, drei oder mehr Märkte anzufahren? rows = [{ uid, offers: [{ id, store, price }] }] (Angebote günstigstes zuerst).
 // Ergebnis: { one, two, all } – all = [ein Markt, zwei Märkte, …], je Anzahl der beste Einkauf, aber nur solange jeder

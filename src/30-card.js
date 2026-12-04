@@ -672,10 +672,10 @@ class SmartDiscountsCard extends HTMLElement {
         h("div", { class: "pr" }, h("b", {}, this._pr(o)), o.old ? h("s", {}, this._money(o.old)) : null, o.pct ? h("span", { class: "pct" }, `−${o.pct}%`) : null, this._trendEl(o)),
         this._slot(o));
     };
-    // je gemerktem Produkt: was jetzt gilt, was erst demnächst gilt (Vorschau) – jeweils das Günstigste zuerst
+    // je gemerktem Produkt: was jetzt gilt, was erst demnächst gilt (Vorschau) – alle Treffer, das Günstigste zuerst
     const info = terms.map((term) => {
-      const now = dealsForCached(this._all, term.name, c.match).slice().sort(cheaper);
-      const next = dealsForCached(this._next || [], term.name, c.match).slice().sort(cheaper);
+      const now = dealsAllCached(this._all, term.name, c.match);
+      const next = dealsAllCached(this._next || [], term.name, c.match);
       const list = this._watchSel === "all" && term.list ? (this._watchLists || []).find((x) => x.id === term.list) : null;
       return { term, now, next, list, state: now.length ? "now" : next.length ? "soon" : "none" };
     });
@@ -689,16 +689,18 @@ class SmartDiscountsCard extends HTMLElement {
       onclick: () => { this._wview = compact ? "normal" : "compact"; try { localStorage.setItem(this._memKey("wview"), this._wview); } catch (e) { /* */ } this._render(); } }, compact ? "▦" : "☰");
     const order = { now: 0, soon: 1, none: 2 };
     const body = !terms.length ? h("div", { class: "msg" }, t.w_empty) : compact ? this._watchCompact(info.slice().sort((a, b) => order[a.state] - order[b.state]), row, remove)
-      : this._watchNormal(info, { thumb, others, remove });
+      : this._watchNormal(info, { thumb, others, remove, row });
     return h("div", {}, this._watchListBar(), h("div", { class: "filters one" }, input, h("button", { type: "button", class: "btn pri", onclick: go }, t.w_add_btn), toggle),
       body, this._watchNote(), this._foot());
   }
   // Merkliste „normal“: oben die Zahlen, dann Jetzt im Angebot (Karten) · Demnächst (Vorschau) · Gerade kein Angebot
-  _watchNormal(info, { thumb, others, remove }) {
+  _watchNormal(info, { thumb, others, remove, row }) {
     const t = this._t, c = this._config;
     const now = info.filter((x) => x.state === "now"), soon = info.filter((x) => x.state === "soon"), none = info.filter((x) => x.state === "none");
     const name = (x) => [x.term.name, x.list ? h("small", {}, ` · ${x.list.name}`) : null];
-    const priceBlock = (o) => h("div", { class: "wp" },
+    const more = this._wmore || (this._wmore = new Set());
+    // welches Produkt der Preis meint, steht dabei – der gemerkte Begriff kann mehrere Produkte treffen
+    const priceBlock = (o) => h("div", { class: "wp" }, h("div", { class: "on" }, o.name),
       h("div", {}, h("span", { class: "big" }, this._pr(o)), o.old ? h("s", {}, this._money(o.old)) : null, o.pct ? h("span", { class: "pct" }, `−${o.pct} %`) : null, this._trendEl(o)),
       h("small", {}, this._storeBadge(o), " ", [c.show_unit_price ? this._unitLabel(o) : "", o.today ? "" : this._valid(o)].filter(Boolean).join(" · ")));
     const also = (list) => (list.length ? h("div", { class: "also" }, h("span", {}, t.wv_also), list.map((o) => h("span", {}, this._storeBadge(o), " ", this._money(o.full ?? o.price)))) : null);
@@ -706,6 +708,10 @@ class SmartDiscountsCard extends HTMLElement {
       h("div", { class: "wh" }, h("span", { class: "nm" }, this._watchName(x.term, name(x))), best.today ? h("span", { class: "wpill" }, t.today) : null, remove(x.term)),
       h("div", { class: "wm" }, thumb(best), priceBlock(best), this._slot(best)),
       also(others(list, best)),
+      list.length > 1 ? h("div", { class: "wmore" }, h("button", { type: "button", class: "wrm", "aria-expanded": String(more.has(x.term.name)),
+        onclick: () => { if (more.has(x.term.name)) more.delete(x.term.name); else more.add(x.term.name); this._render(); } },
+        more.has(x.term.name) ? t.wv_less : t.wv_more.replace("{n}", list.length - 1)),
+        more.has(x.term.name) ? h("div", { class: "lrows" }, list.filter((o) => o !== best).map(row)) : null) : null,
       // gilt jetzt etwas, und die Vorschau hat es demnächst auch: kurz dazu
       !soonCard && x.next.length ? h("div", { class: "also" }, h("span", {}, `📅 ${t.from} ${this._day(x.next[0].from)}:`), this._storeBadge(x.next[0]), this._money(x.next[0].full ?? x.next[0].price)) : null);
     const sec = (cls, label, n) => h("div", { class: "wsec" }, h("span", { class: `wdot ${cls}` }), label, h("small", {}, String(n)));

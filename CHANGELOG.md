@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.41] – 2026-12-04
+
+### Fixed
+
+- **Watch list shows which product a price belongs to, and all hits.** A watched term such as "Pizza" can match
+  several products. The card showed only the cheapest one per store and no product name, so a price and picture
+  of a different product appeared under "Pizza". Now the product name stands above the price, and
+  "Show n more offers" lists every other hit (the compact view lists them all when a row is opened).
+
 ## [1.3.40] – 2026-12-02
 
 ### Added

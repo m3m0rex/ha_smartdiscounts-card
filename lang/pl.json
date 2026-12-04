@@ -222,5 +222,7 @@
   "app_open": "Otwórz ustawienia aplikacji",
   "app_copied": "Adres skopiowany",
   "app_copy_failed": "Nie udało się skopiować",
-  "e_app_hint": "Pokaż przycisk „📲 Ikona aplikacji” (tylko w aplikacji Home Assistant na Androidzie)"
+  "e_app_hint": "Pokaż przycisk „📲 Ikona aplikacji” (tylko w aplikacji Home Assistant na Androidzie)",
+  "wv_more": "Pokaż {n} kolejnych promocji",
+  "wv_less": "Pokaż mniej"
 }

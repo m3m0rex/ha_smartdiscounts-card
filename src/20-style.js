@@ -143,6 +143,7 @@ const STYLE = `
   .wcard .wp { flex:1; min-width:0; } .wcard .wp .big { font-size:1.3rem; font-weight:700; font-variant-numeric:tabular-nums; }
   .wcard .wp s { color:var(--secondary-text-color); font-size:.8rem; margin-left:6px; } .wcard .wp .pct { color:var(--sd-ok); font-weight:700; font-size:.78rem; margin-left:6px; }
   .wcard .wp .trend { margin-left:6px; font-size:.72rem; font-weight:600; }
+  .wcard .wp .on { font-size:.86rem; overflow-wrap:anywhere; margin-bottom:2px; } .wcard .wmore { border-top:1px solid var(--sd-line); margin-top:8px; padding-top:2px; }
   .wcard .wp small { display:block; color:var(--secondary-text-color); font-size:.76rem; margin-top:3px; }
   .wcard .also { border-top:1px solid var(--sd-line); margin-top:8px; padding-top:6px; font-size:.76rem; color:var(--secondary-text-color); display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; }
   .wnone, .wlist { background:var(--sd-surface); border:1px solid var(--sd-line); border-radius:12px; }
