@@ -2,6 +2,13 @@
 
 ## [1.3.43] – 2026-12-04
 
+### Changed
+
+- **The visual editor writes a short YAML.** It used to save every option with its default value. Now only
+  options that differ from the default are written, empty entries and options that no longer exist (`compact`,
+  `show_list_tab`, `notify_service`) are dropped, and the keys follow the order of the editor's sections. An
+  existing card is tidied the next time a setting is changed in the editor; its behaviour stays the same.
+
 ### Fixed
 
 - **An offer stays where it is while you tap ＋ or −.** In "All offers" the first ＋ moved the product to the
