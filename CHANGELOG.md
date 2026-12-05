@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.3.44] – 2026-12-05
+
+### Fixed
+
+- **The first ＋ no longer flickers.** Going from 0 to 1 the counter fell back to 0 for a moment and the row
+  jumped: a combined list reports a new entry a little after it was written to its source list. The entry shown
+  right away now stays until the list reports the real one, and further taps on ＋ or − count on meanwhile; the
+  amount is written as soon as the entry exists.
+- **Offer rows on narrow screens show store, bonus, unit price and validity.** The second line was cut off
+  ("REW…", "…"); it now wraps.
+- **The bonus label is readable.** Dark text on a filled yellow label replaces yellow text in a dashed frame.
+
+### Changed
+
+- **No more "✓ 2× on the list" under the product name** in the list view of "All offers". The counter on the
+  right and the tick on the picture already say it.
+
 ## [1.3.43] – 2026-12-04
 
 ### Changed

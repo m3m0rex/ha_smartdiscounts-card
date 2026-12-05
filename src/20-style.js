@@ -43,7 +43,7 @@ const STYLE = `
   .mx .cell { flex-direction:column; align-items:flex-end; justify-content:center; gap:0; } .mx .cp { white-space:nowrap; }
   .pc .pct { color:var(--error-color,#db4437); font-weight:800; }
   .withbonus { color:var(--warning-color,#e65100); font-weight:600; }
-  .bonus { display:inline-block; font-size:.7rem; font-weight:700; padding:0 6px; border-radius:6px; border:1px dashed var(--warning-color,#ff9800); color:var(--warning-color,#e65100); white-space:nowrap; }
+  .bonus { display:inline-block; font-size:.7rem; font-weight:700; padding:0 6px; border-radius:6px; background:var(--warning-color,#ffa600); color:#1c1300; white-space:nowrap; }  /* gefüllt: dunkle Schrift auf Gelb liest sich in hellen und dunklen Themes; der gestrichelte Rahmen mit gelber Schrift nicht */
   .tl .pctb { position:absolute; left:6px; top:6px; background:var(--error-color,#db4437); color:#fff; font-size:.66rem; font-weight:800; padding:0 5px; border-radius:7px; z-index:1; }
   .sum { margin-top:10px; padding:10px 12px; background:var(--secondary-background-color,#f6f6f6); border-radius:12px; display:flex; align-items:center; gap:10px; font-size:.86rem; flex-wrap:wrap; }
   .sum small { display:block; color:var(--secondary-text-color); font-size:.76rem; } .sum .sp { flex:1; }
@@ -59,7 +59,7 @@ const STYLE = `
   .lrow { display:flex; align-items:center; gap:10px; padding:7px 2px; border-bottom:1px solid var(--divider-color,#e0e0e0); }
   .lrow:last-child { border-bottom:0; }
   .lrow .n { flex:1; min-width:0; font-size:.9rem; overflow-wrap:anywhere; }
-  .lrow .n small { display:block; color:var(--secondary-text-color); font-size:.74rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lrow .n small { display:block; color:var(--secondary-text-color); font-size:.74rem; line-height:1.55; overflow-wrap:anywhere; }  /* bricht um statt abzuschneiden: schmal stehen Markt, Bonus, Grundpreis und Gültigkeit sonst nur als „…“ da */
   /* Listenansicht: Preis in fester Spalte, daneben in jeder Zeile derselbe Zähler (bei 0 blass) – nichts springt */
   .lrow .pr { min-width:74px; flex:none; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .lrow .pr .withbonus { display:block; font-size:.74rem; }  /* Preis mit Bonus unter den echten Preis, sonst schiebt er sich über den Zähler */
