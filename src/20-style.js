@@ -144,6 +144,7 @@ const STYLE = `
   .wcard .wp s { color:var(--secondary-text-color); font-size:.8rem; margin-left:6px; } .wcard .wp .pct { color:var(--sd-ok); font-weight:700; font-size:.78rem; margin-left:6px; }
   .wcard .wp .trend { margin-left:6px; font-size:.72rem; font-weight:600; }
   .wcard .wp .on { font-size:.86rem; overflow-wrap:anywhere; margin-bottom:2px; } .wcard .wmore { border-top:1px solid var(--sd-line); margin-top:8px; padding-top:2px; } .wcard .wmore .wm + .wm { border-top:1px solid var(--sd-line); padding-top:8px; } .wcard .wmore .wp .big { font-size:1.1rem; }
+  .wcard .wp .whide { display:block; padding:2px 0 0; font-size:.72rem; color:var(--secondary-text-color); text-decoration:underline; } .wcard .whid .wrm, .wnone .whid .wrm { padding:0 2px; font-size:.76rem; }
   .wcard .wp small { display:block; color:var(--secondary-text-color); font-size:.76rem; margin-top:3px; }
   .wcard .also { border-top:1px solid var(--sd-line); margin-top:8px; padding-top:6px; font-size:.76rem; color:var(--secondary-text-color); display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; }
   .wnone, .wlist { background:var(--sd-surface); border:1px solid var(--sd-line); border-radius:12px; }

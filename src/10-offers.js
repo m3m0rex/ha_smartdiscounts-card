@@ -57,7 +57,40 @@ const words = (s) => norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
 // Artikeltext der Liste → Suchbegriff: Mengen, Einheiten und Badges (@Markt #Tag *Person) weg
 const UNIT_RE = /^(\d+([.,]\d+)?)?(x|kg|g|gr|mg|l|ml|cl|stk|st|pck|pkg|dose|dosen|flasche|flaschen|kasten|kiste|becher|glas|bund|netz|beutel|packung|packungen)$/;
 const itemName = (text) => String(text || "").split(/\s+/).filter((w) => w && !/^[@#*!+~]/.test(w) && !/^\d+([.,]\d+)?[x×]?$/i.test(w) && !UNIT_RE.test(norm(w))).join(" ").trim();
+// Merk-Begriffe können mehr als Wörter (SmartLists rechnet für seine Benachrichtigung genauso, offers.py):
+//   "5,0 Original"   genau dieser Wortlaut am Stück – sonst träfe „Original“ jedes Angebot mit diesem Wort
+//   /-Fleischkäse    Angebote mit diesem Wort ausblenden; /-"Fleischkäse Pizza" für mehrere Wörter
+const squash = (s) => norm(s).replace(/[^a-z0-9]+/g, " ").trim();
+const TERM_RE = /\/-\s*(?:["„“”]([^"„“”]*)["„“”]|(\S+))|["„“”]([^"„“”]+)["„“”]/g;
+const HIDE_RE = /\/-\s*(?:["„“”]([^"„“”]*)["„“”]|(\S+))/g;
+const _termMemo = new Map();
+function parseTerm(name) {
+  let p = _termMemo.get(name);
+  if (!p) {
+    const hide = [], exact = [];
+    const rest = String(name || "").replace(TERM_RE, (m, a, b, c) => { const v = squash(c !== undefined ? c : a !== undefined ? a : b); if (v) (c !== undefined ? exact : hide).push(v); return " "; }).replace(/\s+/g, " ").trim();
+    p = { hide, exact, rest };
+    if (_termMemo.size > 2000) _termMemo.clear();
+    _termMemo.set(name, p);
+  }
+  return p;
+}
+// Für die Anzeige: der Begriff ohne seine Ausblendungen, und die Ausblendungen einzeln (raw = wie sie im Begriff stehen)
+function termParts(name) {
+  const hidden = [];
+  const label = String(name || "").replace(HIDE_RE, (m, a, b) => { hidden.push({ raw: m, text: a !== undefined ? a : b }); return " "; }).replace(/\s+/g, " ").trim();
+  return { label, hidden };
+}
 const matches = (name, title, mode) => {
+  name = String(name || "");
+  if (/["„“”]|\/-/.test(name)) {
+    const p = parseTerm(name), have = ` ${squash(title)} `;
+    if (p.hide.some((x) => have.includes(x)) || !p.exact.every((x) => have.includes(` ${x} `))) return false;
+    return p.rest ? plainMatch(p.rest, title, mode) : p.exact.length > 0;
+  }
+  return plainMatch(name, title, mode);
+};
+const plainMatch = (name, title, mode) => {
   const want = words(name);
   if (!want.length) return false;
   if (mode === "part") return want.every((w) => norm(title).includes(w));

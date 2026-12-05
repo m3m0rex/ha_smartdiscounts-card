@@ -98,7 +98,7 @@ list: todo.einkauf        # optional: irgendeine To-do-Liste von Home Assistant
 | `max_per_store` | `10` | Angebote je Markt, bevor „alle →“ erscheint (1–20) |
 | `currency` | `EUR` | ISO-Code der Währung |
 | `currency_symbol` | – | Eigenes Symbol statt `currency`, z. B. `₺` – steht hinter dem Betrag |
-| `watch` | – | Merkliste: Liste von Produkten, z. B. `[Kaffee, Schokocreme]` |
+| `watch` | – | Merkliste: Liste von Produkten, z. B. `[Kaffee, Schokocreme]` Begriffe können mehr als Wörter: `"5,0 Original"` in Anführungszeichen findet nur genau diesen Wortlaut; `/-Wort` oder `/-"zwei Wörter"` blendet Angebote damit aus (`Pizza /-Fleischkäse`). In der Karte hängt **Ausblenden** an einem Treffer das für dich an. |
 | `watch_view` | `normal` | Merkliste `normal` (oben die Zahlen, dann Jetzt im Angebot / Demnächst / Gerade kein Angebot als Karten) oder `compact` (eine Zeile je Produkt, Antippen zeigt alle Angebote); ☰ in der Karte schaltet um, je Gerät gemerkt |
 | `watch_all_offers` | `false` | `true` zeigt in der normalen Ansicht alle Angebote zu einem gemerkten Produkt sofort, ohne „n weitere Angebote zeigen“. |
 | `watch_list` | – | Nur **ohne** SmartLists: Merkliste als To-do-Liste – gilt auf allen Geräten, in der Karte bearbeitbar. Mit SmartLists wird sie nicht benutzt und im visuellen Editor ausgeblendet (siehe unten). |

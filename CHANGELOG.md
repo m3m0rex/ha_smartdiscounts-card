@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Watch list: exact wording and hidden products.**
+  - `"5,0 Original"` in quotes finds only offers with exactly this wording in one piece. Without quotes the
+    numbers are ignored and every "… Original" matches.
+  - `/-word` hides offers containing that word, `/-"two words"` a wording: `Pizza /-Fleischkäse`.
+  - Every hit in the watch list has **Hide**: it adds the product to the term for you. Hidden products are
+    listed under the term; tapping one brings it back.
+  - With SmartLists, its notifications follow the same rules from SmartLists 4.1.12 on.
+
 ## [1.3.44] – 2026-12-05
 
 ### Fixed

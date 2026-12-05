@@ -225,5 +225,9 @@
   "e_app_hint": "Show the \"📲 App icon\" button (only in the Home Assistant app on Android)",
   "wv_more": "Show {n} more offers",
   "wv_less": "Show less",
-  "e_watch_all": "Show all offers for a watched product right away (no expanding)"
+  "e_watch_all": "Show all offers for a watched product right away (no expanding)",
+  "wv_hide": "Hide",
+  "wv_hidden": "Hidden:",
+  "wv_unhide": "Show again",
+  "w_syntax": "Tip: \"5,0 Original\" in quotes finds only this exact wording. /-word hides offers containing that word."
 }

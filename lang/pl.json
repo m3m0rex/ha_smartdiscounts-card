@@ -225,5 +225,9 @@
   "e_app_hint": "Pokaż przycisk „📲 Ikona aplikacji” (tylko w aplikacji Home Assistant na Androidzie)",
   "wv_more": "Pokaż {n} kolejnych promocji",
   "wv_less": "Pokaż mniej",
-  "e_watch_all": "Pokazuj od razu wszystkie promocje obserwowanego produktu (bez rozwijania)"
+  "e_watch_all": "Pokazuj od razu wszystkie promocje obserwowanego produktu (bez rozwijania)",
+  "wv_hide": "Ukryj",
+  "wv_hidden": "Ukryte:",
+  "wv_unhide": "Pokaż ponownie",
+  "w_syntax": "Wskazówka: \"5,0 Original\" w cudzysłowie znajduje tylko dokładnie to brzmienie. /-słowo ukrywa promocje z tym słowem."
 }

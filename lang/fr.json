@@ -225,5 +225,9 @@
   "e_app_hint": "Afficher le bouton « 📲 Icône d’appli » (uniquement dans l’application Home Assistant sous Android)",
   "wv_more": "Afficher {n} autres promos",
   "wv_less": "Afficher moins",
-  "e_watch_all": "Afficher d’emblée toutes les promos d’un produit surveillé (sans déplier)"
+  "e_watch_all": "Afficher d’emblée toutes les promos d’un produit surveillé (sans déplier)",
+  "wv_hide": "Masquer",
+  "wv_hidden": "Masqués :",
+  "wv_unhide": "Afficher de nouveau",
+  "w_syntax": "Astuce : \"5,0 Original\" entre guillemets ne trouve que ce libellé exact. /-mot masque les promos contenant ce mot."
 }

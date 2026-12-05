@@ -463,7 +463,7 @@ class SmartDiscountsCard extends HTMLElement {
   }
   // Eintrag der Merkliste umbenennen; an derselben Stelle der Liste. Gibt es den neuen Namen schon, fällt der alte weg.
   async _watchRename(term, name) {
-    name = String(name || "").trim().slice(0, 60);
+    name = String(name || "").trim().slice(0, 240);  // Platz für Ausblendungen (/-"…")
     if (!name || name === term.name) { this._render(); return; }
     const dup = this._watchTerms().some((x) => x.name !== term.name && norm(x.name) === norm(name));
     try {
@@ -493,7 +493,7 @@ class SmartDiscountsCard extends HTMLElement {
         onclick: (e) => { e.stopPropagation(); this._wedit = term.name; this._weditVal = term.name; this._render(); } }, content);
     }
     let done = false;
-    const inp = h("input", { class: "search wedit", type: "text", value: this._weditVal ?? term.name, maxlength: "60", "aria-label": `${t.wv_rename}: ${term.name}` });
+    const inp = h("input", { class: "search wedit", type: "text", value: this._weditVal ?? term.name, maxlength: "240", "aria-label": `${t.wv_rename}: ${term.name}` });
     const fin = (save) => { if (done) return; done = true; this._wedit = null; if (save) this._watchRename(term, inp.value); else this._render(); };
     inp.addEventListener("input", () => { this._weditVal = inp.value; });
     inp.addEventListener("click", (e) => e.stopPropagation());
@@ -520,7 +520,7 @@ class SmartDiscountsCard extends HTMLElement {
     seen = [...new Set([...(Array.isArray(seen) ? seen : []), ...(this._notified || [])])];
     const fresh = [];
     for (const term of this._watchTerms()) for (const o of dealsForCached(this._all, term.name, c.match)) {
-      const key = `${norm(term.name)}|${o.store}|${o.name}|${o.price}|${o.until || ""}`;
+      const key = `${norm(termParts(term.name).label)}|${o.store}|${o.name}|${o.price}|${o.until || ""}`;  // ohne Ausblendungen: eine neue Ausblendung meldet die übrigen Treffer nicht noch einmal
       if (!seen.includes(key)) { seen.push(key); fresh.push({ term, o }); }
     }
     if (!fresh.length) return;
@@ -692,29 +692,37 @@ class SmartDiscountsCard extends HTMLElement {
     const body = !terms.length ? h("div", { class: "msg" }, t.w_empty) : compact ? this._watchCompact(info.slice().sort((a, b) => order[a.state] - order[b.state]), row, remove)
       : this._watchNormal(info, { thumb, others, remove, row });
     return h("div", {}, this._watchListBar(), h("div", { class: "filters one" }, input, h("button", { type: "button", class: "btn pri", onclick: go }, t.w_add_btn), toggle),
-      body, this._watchNote(), this._foot());
+      terms.length ? h("div", { class: "foot", style: "text-align:left;padding-top:0" }, t.w_syntax) : null, body, this._watchNote(), this._foot());
   }
   // Merkliste „normal“: oben die Zahlen, dann Jetzt im Angebot (Karten) · Demnächst (Vorschau) · Gerade kein Angebot
   _watchNormal(info, { thumb, others, remove, row }) {
     const t = this._t, c = this._config;
     const now = info.filter((x) => x.state === "now"), soon = info.filter((x) => x.state === "soon"), none = info.filter((x) => x.state === "none");
-    const name = (x) => [x.term.name, x.list ? h("small", {}, ` · ${x.list.name}`) : null];
+    const name = (x) => [termParts(x.term.name).label || x.term.name, x.list ? h("small", {}, ` · ${x.list.name}`) : null];
     const more = this._wmore || (this._wmore = new Set());
+    // Treffer, der nicht gemeint ist (Merken „Pizza“, Treffer „Fleischkäse Pizza“): dauerhaft ausblenden – hängt /-"Name" an den Begriff
+    const hideBtn = (term, o) => (term.fixed ? null : h("button", { type: "button", class: "wrm whide", "aria-label": `${t.wv_hide}: ${o.name}`,
+      onclick: () => this._watchRename(term, `${term.name} /-"${String(o.name).replace(/["„“”]/g, "").trim()}"`) }, t.wv_hide));
+    // ausgeblendete Produkte eines Begriffs: antippen holt sie zurück
+    const hiddenRow = (term) => { const hid = termParts(term.name).hidden; return hid.length ? h("div", { class: "also whid" }, h("span", {}, `🚫 ${t.wv_hidden}`),
+      hid.map((x) => (term.fixed ? h("span", {}, x.text) : h("button", { type: "button", class: "wrm", title: t.wv_unhide, "aria-label": `${t.wv_unhide}: ${x.text}`,
+        onclick: () => this._watchRename(term, term.name.replace(x.raw, " ").replace(/\s+/g, " ").trim()) }, `${x.text} ✕`)))) : null; };
     // welches Produkt der Preis meint, steht dabei – der gemerkte Begriff kann mehrere Produkte treffen
-    const priceBlock = (o) => h("div", { class: "wp" }, h("div", { class: "on" }, o.name),
+    const priceBlock = (o, extra) => h("div", { class: "wp" }, h("div", { class: "on" }, o.name),
       h("div", {}, h("span", { class: "big" }, this._pr(o)), o.old ? h("s", {}, this._money(o.old)) : null, o.pct ? h("span", { class: "pct" }, `−${o.pct} %`) : null, this._trendEl(o)),
-      h("small", {}, this._storeBadge(o), " ", [c.show_unit_price ? this._unitLabel(o) : "", o.today ? "" : this._valid(o)].filter(Boolean).join(" · ")));
+      h("small", {}, this._storeBadge(o), " ", [c.show_unit_price ? this._unitLabel(o) : "", o.today ? "" : this._valid(o)].filter(Boolean).join(" · ")), extra || null);
     const also = (list) => (list.length ? h("div", { class: "also" }, h("span", {}, t.wv_also), list.map((o) => h("span", {}, this._storeBadge(o), " ", this._money(o.full ?? o.price)))) : null);
     const card = (x, best, list, soonCard) => h("div", { class: `wcard ${soonCard ? "later" : ""}` },
       h("div", { class: "wh" }, h("span", { class: "nm" }, this._watchName(x.term, name(x))), best.today ? h("span", { class: "wpill" }, t.today) : null, remove(x.term)),
-      h("div", { class: "wm" }, thumb(best), priceBlock(best), this._slot(best)),
+      h("div", { class: "wm" }, thumb(best), priceBlock(best, hideBtn(x.term, best)), this._slot(best)),
       also(others(list, best)),
       // watch_all_offers: alle Treffer stehen gleich da, ohne Aufklappen. Weitere Treffer sehen aus wie der erste
       // (Bild, Name über dem Preis, Zähler) – die Zeilen aus „Alle Angebote“ sind für die schmale Karte zu breit.
       list.length > 1 ? h("div", { class: "wmore" }, c.watch_all_offers ? null : h("button", { type: "button", class: "wrm", "aria-expanded": String(more.has(x.term.name)),
         onclick: () => { if (more.has(x.term.name)) more.delete(x.term.name); else more.add(x.term.name); this._render(); } },
         more.has(x.term.name) ? t.wv_less : t.wv_more.replace("{n}", list.length - 1)),
-        c.watch_all_offers || more.has(x.term.name) ? list.filter((o) => o !== best).map((o) => h("div", { class: "wm" }, thumb(o), priceBlock(o), this._slot(o))) : null) : null,
+        c.watch_all_offers || more.has(x.term.name) ? list.filter((o) => o !== best).map((o) => h("div", { class: "wm" }, thumb(o), priceBlock(o, hideBtn(x.term, o)), this._slot(o))) : null) : null,
+      hiddenRow(x.term),
       // gilt jetzt etwas, und die Vorschau hat es demnächst auch: kurz dazu
       !soonCard && x.next.length ? h("div", { class: "also" }, h("span", {}, `📅 ${t.from} ${this._day(x.next[0].from)}:`), this._storeBadge(x.next[0]), this._money(x.next[0].full ?? x.next[0].price)) : null);
     const sec = (cls, label, n) => h("div", { class: "wsec" }, h("span", { class: `wdot ${cls}` }), label, h("small", {}, String(n)));
@@ -723,7 +731,7 @@ class SmartDiscountsCard extends HTMLElement {
         h("div", { class: "later" }, h("b", {}, String(soon.length)), h("small", {}, t.wv_soon)), h("div", {}, h("b", {}, String(none.length)), h("small", {}, t.wv_none))),
       now.length ? [sec("now", t.wv_sec_now, now.length), h("div", { class: "wgrid" }, now.map((x) => card(x, x.now[0], x.now, false)))] : null,
       soon.length ? [sec("later", t.wv_sec_soon, soon.length), h("div", { class: "wgrid" }, soon.map((x) => card(x, x.next[0], x.next, true)))] : null,
-      none.length ? [sec("", t.wv_sec_none, none.length), h("div", { class: "wnone" }, none.map((x) => h("div", { class: "wr" }, h("span", {}, this._watchName(x.term, name(x)), h("small", {}, t.none)), remove(x.term))))] : null);
+      none.length ? [sec("", t.wv_sec_none, none.length), h("div", { class: "wnone" }, none.map((x) => h("div", { class: "wr" }, h("span", {}, this._watchName(x.term, name(x)), h("small", {}, t.none)), hiddenRow(x.term), remove(x.term))))] : null);
   }
   // Merkliste „kompakt“: eine Zeile je Produkt (Status, bester Preis, Markt); Antippen zeigt alle Angebote
   _watchCompact(info, row, remove) {
@@ -736,7 +744,7 @@ class SmartDiscountsCard extends HTMLElement {
       return h("div", { class: `wrow ${isOpen ? "open" : ""}` },
         h("button", { type: "button", class: "wt", "aria-expanded": String(isOpen), onclick: () => { if (isOpen) open.delete(x.term.name); else open.add(x.term.name); this._render(); } },
           h("span", { class: `wdot ${x.state === "now" ? "now" : x.state === "soon" ? "later" : ""}` }),
-          h("span", { class: "nm" }, h("b", {}, x.term.name, x.list ? h("small", {}, ` · ${x.list.name}`) : null), h("small", { class: best && best.today && x.state === "now" ? "today" : "" }, sub)),
+          h("span", { class: "nm" }, h("b", {}, termParts(x.term.name).label || x.term.name, x.list ? h("small", {}, ` · ${x.list.name}`) : null), h("small", { class: best && best.today && x.state === "now" ? "today" : "" }, sub)),
           best ? h("span", { class: "pz" }, h("b", {}, this._pr(best)), this._storeBadge(best)) : null,
           h("span", { class: "chev", "aria-hidden": "true" }, "⌄")),
         isOpen ? h("div", { class: "wx" }, this._wedit === x.term.name ? h("div", { class: "wedrow" }, this._watchName(x.term, x.term.name)) : null,

@@ -98,7 +98,7 @@ list: todo.shopping        # optional: any Home Assistant to-do list
 | `max_per_store` | `10` | Offers per store before "all →" (1–20) |
 | `currency` | `EUR` | ISO currency code for prices |
 | `currency_symbol` | – | Own symbol instead of `currency`, e.g. `₺` – shown after the amount |
-| `watch` | – | Watch list: a list of products, e.g. `[coffee, chocolate spread]` |
+| `watch` | – | Watch list: a list of products, e.g. `[coffee, chocolate spread]` Terms can do more than words: `"5,0 Original"` in quotes finds only this exact wording; `/-word` or `/-"two words"` hides offers containing it (`Pizza /-Fleischkäse`). In the card, **Hide** on a hit adds this for you. |
 | `watch_view` | `normal` | Watch list `normal` (counts on top, then On offer now / Coming up / No offer right now as cards) or `compact` (one row per product, tap shows all offers); ☰ in the card switches, remembered per device |
 | `watch_all_offers` | `false` | `true` lists every offer for a watched product right away (normal view), without "Show n more offers". |
 | `watch_list` | – | Only **without** SmartLists: watch list as a to-do list – the same on all devices, editable in the card. With SmartLists it is ignored and hidden in the visual editor (see below). |

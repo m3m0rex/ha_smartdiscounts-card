@@ -225,5 +225,9 @@
   "e_app_hint": "Mostra il pulsante «📲 Icona app» (solo nell’app Home Assistant su Android)",
   "wv_more": "Mostra altre {n} offerte",
   "wv_less": "Mostra meno",
-  "e_watch_all": "Mostra subito tutte le offerte di un prodotto seguito (senza espandere)"
+  "e_watch_all": "Mostra subito tutte le offerte di un prodotto seguito (senza espandere)",
+  "wv_hide": "Nascondi",
+  "wv_hidden": "Nascosti:",
+  "wv_unhide": "Mostra di nuovo",
+  "w_syntax": "Suggerimento: \"5,0 Original\" tra virgolette trova solo questa dicitura esatta. /-parola nasconde le offerte con quella parola."
 }

@@ -225,5 +225,9 @@
   "e_app_hint": "Mostrar el botón «📲 Icono de app» (solo en la app de Home Assistant en Android)",
   "wv_more": "Mostrar {n} ofertas más",
   "wv_less": "Mostrar menos",
-  "e_watch_all": "Mostrar enseguida todas las ofertas de un producto seguido (sin desplegar)"
+  "e_watch_all": "Mostrar enseguida todas las ofertas de un producto seguido (sin desplegar)",
+  "wv_hide": "Ocultar",
+  "wv_hidden": "Ocultos:",
+  "wv_unhide": "Mostrar de nuevo",
+  "w_syntax": "Consejo: \"5,0 Original\" entre comillas busca solo ese texto exacto. /-palabra oculta las ofertas con esa palabra."
 }

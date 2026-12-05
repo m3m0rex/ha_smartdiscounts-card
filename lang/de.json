@@ -225,5 +225,9 @@
   "e_app_hint": "Knopf „📲 App-Symbol“ anzeigen (nur in der Home-Assistant-App unter Android)",
   "wv_more": "{n} weitere Angebote zeigen",
   "wv_less": "Weniger zeigen",
-  "e_watch_all": "Alle Angebote zu einem gemerkten Produkt gleich anzeigen (ohne Aufklappen)"
+  "e_watch_all": "Alle Angebote zu einem gemerkten Produkt gleich anzeigen (ohne Aufklappen)",
+  "wv_hide": "Ausblenden",
+  "wv_hidden": "Ausgeblendet:",
+  "wv_unhide": "Wieder anzeigen",
+  "w_syntax": "Tipp: \"5,0 Original\" in Anführungszeichen findet nur genau diesen Wortlaut. /-Wort blendet Angebote mit diesem Wort aus."
 }
