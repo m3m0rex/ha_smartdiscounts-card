@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.46] – 2026-12-08
+
+### Fixed
+
+- **Preview offers are shown when nothing is on offer this week.** "All offers" grouped by store built its groups
+  only from the offers valid today; with none of those, the switch "From …" showed the right number but the view
+  stayed empty. The groups now come from the offers being shown, current or preview.
+
 ## [1.3.45] – 2026-12-05
 
 ### Added

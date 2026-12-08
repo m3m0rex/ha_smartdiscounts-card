@@ -11,7 +11,7 @@
  * base_price/price_per_unit, category) und lassen sich je Quelle mit `map:` festlegen.
  * Keine externen Abhängigkeiten; nutzt die Theme-Variablen von Home Assistant. */
 (() => {
-const VERSION = "1.3.45";
+const VERSION = "1.3.46";
 const TAG = "smartdiscounts-card";
 // Reiter „Meine Liste“ (Abgleich mit der Liste, Sammeln, günstigster Einkauf) – vorerst ausgeschaltet
 const LIST_TAB = false;
@@ -1335,7 +1335,9 @@ class SmartDiscountsCard extends HTMLElement {
 
   _render() {
     const t = this._t, c = this._config;
-    const stores = [...new Set(this._all.map((o) => o.store))];
+    // Märkte aus allem, was die Karte zeigen kann: auch aus der Vorschau – gilt diese Woche nichts, zeigt
+    // „Alle Angebote“ sonst trotz Vorschau-Angeboten keine einzige Gruppe
+    const stores = [...new Set([...this._all, ...(this._next || [])].map((o) => o.store))];
     const head = c.show_title === false ? null : h("div", { class: "head" }, h("h1", {}, c.title || t.title), h("small", {}, `${this._all.length} ${t.offers} · ${stores.length ? stores.join(", ") : "–"}`));
     const hits = this._watchHits(), soonN = this._watchSoon();
     // eigene Namen für die Reiter (label_shop / label_all / label_watch); das Symbol bleibt davor, außer show_tab_icons: false
@@ -1636,7 +1638,8 @@ class SmartDiscountsCard extends HTMLElement {
         await this._loadCats(); this._render(); } }, byCat ? "🏬" : "🗂️");
     // Gruppen: je Markt (Standard) oder je Kategorie – dann in der Reihenfolge der Einkaufs-Kategorien, sonst nach Namen
     const order = this._catMap && this._catOrder ? this._catOrder : [];
-    const keys = byCat ? [...new Set(shown.map((o) => this._catOf(o)))].sort((a, b) => ((order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999)) || a.localeCompare(b)) : stores;
+    const keys = byCat ? [...new Set(shown.map((o) => this._catOf(o)))].sort((a, b) => ((order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999)) || a.localeCompare(b))
+      : [...new Set([...stores, ...shown.map((o) => o.store)])];  // Markt-Gruppen: jede, die gezeigte Angebote hat
     // Das zuletzt angetippte Angebot bleibt an seinem Platz (sonst springt es beim ersten ＋ nach vorn und in den Kasten
     // „Auf deiner Liste“, und ein zweites ＋ trifft ein anderes Produkt); es rückt nach, sobald ein anderes angetippt wird.
     const hold = this._hold, okey = (o) => `${o.store}|${o.name}`;
