@@ -15,10 +15,10 @@ const st={"todo.demo":{entity_id:"todo.demo",state:String(NITEMS),last_updated:"
  "sensor.rewe":{entity_id:"sensor.rewe",state:"1",last_updated:"a",attributes:{friendly_name:"REWE",discounts:offers("REWE",NOFF,0)}},
  "sensor.rewe_preview":{entity_id:"sensor.rewe_preview",state:"1",last_updated:"a",attributes:{friendly_name:"REWE Vorschau",discounts:offers("REWE",40,0).map(o=>({...o,end_date:undefined}))}},
  "sensor.lidl":{entity_id:"sensor.lidl",state:"1",last_updated:"a",attributes:{friendly_name:"Lidl",discounts:offers("Lidl",Math.round(NOFF/3),3)}}};
-const ud={}; window.calls=[];
+const ud={}; window.calls=[]; window.__items=()=>items;
 window.hass={language:"de",config:{components:["todo"]},user:{is_admin:false,id:"u"},states:st,services:{},
  callWS:(m)=>Promise.resolve(m.type==="todo/item/list"?{items}:m.type==="frontend/get_user_data"?{value:ud[m.key]||null}:m.type==="frontend/set_user_data"?(ud[m.key]=m.value,{}):{}),
- callService:(d,sv,data)=>{ calls.push(sv); if(sv==="add_item") items=[...items,{uid:"n"+items.length,summary:data.item,description:data.description||"",status:"needs_action"}]; if(sv==="update_item") items=items.map(i=>i.uid===data.item?{...i,summary:data.rename}:i); if(sv==="remove_item") items=items.filter(i=>i.uid!==data.item); return new Promise(r=>setTimeout(r,30)); },callApi:()=>Promise.resolve({})};
+ callService:(d,sv,data)=>{ calls.push(sv); if(sv==="add_item") items=[...items,{uid:"n"+items.length,summary:data.item,description:data.description||"",status:"needs_action"}]; if(sv==="update_item") items=items.map(i=>i.uid===data.item?{...i,...(data.rename!=null?{summary:data.rename}:{}),...(data.status?{status:data.status}:{})}:i); if(sv==="remove_item") items=items.filter(i=>i.uid!==data.item); return new Promise(r=>setTimeout(r,30)); },callApi:()=>Promise.resolve({})};
 </script><script src="../../dist/ha_smartdiscounts-card.js"></script><script>
 const c=document.createElement("smartdiscounts-card"); window.card=c;
 c.setConfig({list:"todo.demo",all_view:"list",group_by:"category",default_tab:"all",...JSON.parse(new URLSearchParams(location.search).get("cfg")||"{}")}); document.body.append(c); c.hass=hass;
