@@ -4,35 +4,25 @@
 
 ### Fixed
 
-- **Offers from ALDI, NORMA and EDEKA (FaserF integrations).** Tested with the real sensors:
-  - ALDI Nord fills its lists with empty placeholders and offers at 0.00 €; these are left out (98 of 264).
-  - ALDI Nord's `…_offers_next` is next week's leaflet. It now counts as preview ("from 21.12.") instead of being
-    mixed into this week's offers.
-  - "Valid until" that ALDI and NORMA give once for the whole sensor, often without a year ("19.12."), is used for
-    every offer. Offers whose date has passed disappear.
-  - Nahkauf markets (they come with the REWE integration) are called "Nahkauf" instead of "REWE", and ALDI SÜD is
-    called "ALDI Süd" instead of "ALDI".
-  - Sensors of Grocery Deals (`sensor.grocery_deals_…`) are not picked up automatically: they only copy offers from
-    the store sensors and would show them twice.
-- **Combined SmartLists lists: offers found their entries again.** When a combined list shows where an entry
-  comes from ("Butter · Shopping" or "[Shopping] Butter"), Home Assistant gets the name with that addition. The
-  card compared it with the plain offer name, so the counter stayed at 0, the box "On your list" missed the
-  entry, and ＋ added a second entry instead of counting up. The card now learns the addition from SmartLists and
-  leaves it out.
-- **Fast ＋ and − always end with the right amount.** Tapping quickly could make the counter jump back (3 → 1 → 3),
-  count double for a moment (6, 9, 12) or lose taps, so the list ended with 2 instead of 4. The card now keeps the
-  amount you chose per product, shows it at once, and writes it with one change at a time until the list reports
-  exactly that amount. Found in a test Home Assistant with a combined list; checked with 50 to 400 ms between taps.
+- **Fast ＋ and − always end with the right amount.** Tapping quickly could make the counter jump back, count
+  double for a moment or lose taps. The card now keeps the amount you chose, shows it at once and writes it to the
+  list one change at a time.
+- **Combined SmartLists lists: offers find their entries again.** If the combined list shows where an entry comes
+  from ("Butter · Shopping"), the counter stayed at 0 and ＋ added a second entry. The card now leaves that
+  addition out when it compares.
+- **Offers from ALDI, NORMA and EDEKA** (FaserF integrations):
+  - empty placeholders and offers at 0.00 € are left out (ALDI Nord),
+  - ALDI Nord's `…_offers_next` counts as next week's preview instead of this week's offers,
+  - "valid until" given once for the whole sensor, also without a year ("19.12."), applies to every offer.
+- **Store names:** Nahkauf markets (from the REWE integration) are called "Nahkauf" instead of "REWE", ALDI SÜD is
+  called "ALDI Süd".
+- **Grocery Deals** sensors are no longer picked up: they only copy offers from the store sensors.
 
 ### Changed
 
-- **"All offers" redraws only what changed.** Every ＋, every change to the list and every setting rebuilt all
-  offers – about 5,700 elements with 470 offers grouped by category. Rows, tiles and shelves are now kept and
-  reused, so a tap on ＋ rebuilds one row. Measured in Chrome with the processor slowed down six times (roughly a
-  mid-range phone): redrawing 517 → 55 ms, the first ＋ 1,417 → 232 ms, further ＋ 1,262 → 147 ms. Pictures no
-  longer reload while counting.
-- **Faster matching of offers and list entries.** Words and word stems are worked out once per text instead of
-  for every pair, and the category of an offer once instead of several times per redraw.
+- **"All offers" is much faster.** Only what changed is redrawn; a tap on ＋ rebuilds one row instead of all
+  offers. On a mid-range phone this is about eight times faster, and pictures no longer reload while counting.
+- **Faster matching** of offers and list entries.
 
 ## [1.3.46] – 2026-12-08
 
