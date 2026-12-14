@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- Testseite für die SmartDiscounts-Karte in einem echten Browser: 467 Beispiel-Angebote (zwei Märkte + Vorschau),
+     200 Einträge und ein nachgebautes Home Assistant. Gebraucht von fuzz.js; ?cfg={…} wählt Einstellungen. --><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#111;color:#e6e6e6;font-family:Roboto,Arial,sans-serif;--primary-text-color:#e6e6e6;--secondary-text-color:#9e9e9e;--card-background-color:#1c1c1c;--divider-color:#333;--primary-color:#03a9f4} ha-card{display:block;background:#1c1c1c;padding:8px}</style>
+<body><script>
+const NITEMS=+(new URLSearchParams(location.search).get("items")||200), NOFF=+(new URLSearchParams(location.search).get("off")||350);
+const day=(n)=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
+const WORDS=["Butter","Milch","Kaffee","Pizza","Nudeln","Reis","Apfel","Banane","Joghurt","Käse","Wurst","Brot","Saft","Wasser","Bier","Wein","Schokolade","Chips","Müsli","Tee","Zucker","Mehl","Eier","Sahne","Quark","Tomaten","Gurke","Paprika","Zwiebeln","Kartoffeln"];
+const BR=["Ja","Rewe Beste Wahl","Dr. Oetker","Wagner","Landliebe","Milka","Barilla","Iglo","Bio","Gut&Günstig"];
+const CATS=["Kühlung","Tiefkühl","Getränke","Obst & Gemüse","Kochen und Backen","Süßes","Drogerie"];
+const IMG="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#ddd"/><circle cx="40" cy="40" r="22" fill="#c33"/></svg>');
+const offers=(store,n,off)=>Array.from({length:n},(_,i)=>({title:`${BR[(i+off)%BR.length]} ${WORDS[(i*7+off)%WORDS.length]} ${i}`,price:`${1+(i%9)},${String(10+i%89)} €`,price_per_unit:`1 kg = ${2+(i%7)},${String(10+i%80)} €`,end_date:day(2),image:IMG+"#"+store+i,category:CATS[i%CATS.length]}));
+let items=Array.from({length:NITEMS},(_,i)=>({uid:"u"+i,summary:`${i%5?"":"2x "}${WORDS[i%WORDS.length]}${i%3?"":" "+i}`,description:"",status:"needs_action"}));
+const st={"todo.demo":{entity_id:"todo.demo",state:String(NITEMS),last_updated:"x",attributes:{friendly_name:"Einkauf"}},
+ "sensor.rewe":{entity_id:"sensor.rewe",state:"1",last_updated:"a",attributes:{friendly_name:"REWE",discounts:offers("REWE",NOFF,0)}},
+ "sensor.rewe_preview":{entity_id:"sensor.rewe_preview",state:"1",last_updated:"a",attributes:{friendly_name:"REWE Vorschau",discounts:offers("REWE",40,0).map(o=>({...o,end_date:undefined}))}},
+ "sensor.lidl":{entity_id:"sensor.lidl",state:"1",last_updated:"a",attributes:{friendly_name:"Lidl",discounts:offers("Lidl",Math.round(NOFF/3),3)}}};
+const ud={}; window.calls=[];
+window.hass={language:"de",config:{components:["todo"]},user:{is_admin:false,id:"u"},states:st,services:{},
+ callWS:(m)=>Promise.resolve(m.type==="todo/item/list"?{items}:m.type==="frontend/get_user_data"?{value:ud[m.key]||null}:m.type==="frontend/set_user_data"?(ud[m.key]=m.value,{}):{}),
+ callService:(d,sv,data)=>{ calls.push(sv); if(sv==="add_item") items=[...items,{uid:"n"+items.length,summary:data.item,description:data.description||"",status:"needs_action"}]; if(sv==="update_item") items=items.map(i=>i.uid===data.item?{...i,summary:data.rename}:i); if(sv==="remove_item") items=items.filter(i=>i.uid!==data.item); return new Promise(r=>setTimeout(r,30)); },callApi:()=>Promise.resolve({})};
+</script><script src="../../dist/ha_smartdiscounts-card.js"></script><script>
+const c=document.createElement("smartdiscounts-card"); window.card=c;
+c.setConfig({list:"todo.demo",all_view:"list",group_by:"category",default_tab:"all",...JSON.parse(new URLSearchParams(location.search).get("cfg")||"{}")}); document.body.append(c); c.hass=hass;
+</script></body></html>
