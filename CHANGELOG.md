@@ -4,6 +4,12 @@
 
 ### Fixed
 
+- **Offers from ALDI, NORMA and EDEKA (FaserF integrations).** Tested with the real sensors:
+  - ALDI Nord fills its lists with empty placeholders and offers at 0.00 €; these are left out (98 of 264).
+  - ALDI Nord's `…_offers_next` is next week's leaflet. It now counts as preview ("from 21.12.") instead of being
+    mixed into this week's offers.
+  - "Valid until" that ALDI and NORMA give once for the whole sensor, often without a year ("19.12."), is used for
+    every offer. Offers whose date has passed disappear.
 - **Combined SmartLists lists: offers found their entries again.** When a combined list shows where an entry
   comes from ("Butter · Shopping" or "[Shopping] Butter"), Home Assistant gets the name with that addition. The
   card compared it with the plain offer name, so the counter stayed at 0, the box "On your list" missed the
