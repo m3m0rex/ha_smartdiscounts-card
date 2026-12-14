@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.47] – 2026-12-14
+
+### Changed
+
+- **"All offers" redraws only what changed.** Every ＋, every change to the list and every setting rebuilt all
+  offers – about 5,700 elements with 470 offers grouped by category. Rows, tiles and shelves are now kept and
+  reused, so a tap on ＋ rebuilds one row. Measured in Chrome with the processor slowed down six times (roughly a
+  mid-range phone): redrawing 517 → 55 ms, the first ＋ 1,417 → 232 ms, further ＋ 1,262 → 147 ms. Pictures no
+  longer reload while counting.
+- **Faster matching of offers and list entries.** Words and word stems are worked out once per text instead of
+  for every pair, and the category of an offer once instead of several times per redraw.
+
 ## [1.3.46] – 2026-12-08
 
 ### Fixed

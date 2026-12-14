@@ -8,6 +8,17 @@ const FIELDS = { name: ["product", "title", "name", "product_name", "description
   until: ["valid_until", "end_date", "valid_to", "until", "valid_through", "validTo"], from: ["valid_from", "start_date", "valid_start", "from", "validFrom", "starts"], unit: ["price_per_unit", "base_price", "unit_price", "grundpreis"], bonus: ["loyalty_bonus_value", "bonus_value", "bonus"], bonus_type: ["loyalty_bonus_type", "bonus_type"], category: ["category", "categories", "group"], discount: ["discount", "discount_percent", "savings"], brand: ["brand", "manufacturer"], store: ["store", "market", "retailer", "advertiser"] };
 const LIST_ATTRS = ["discounts", "offers", "deals", "items", "results", "products", "preview", "preview_discounts", "preview_offers", "upcoming", "next_week"];
 
+// Kinder eines Elements auf den neuen Stand bringen, ohne anzufassen, was schon an seinem Platz steht: gleiche Knoten
+// bleiben, neue kommen an ihre Stelle, überzählige fallen weg. So kostet ein ＋ nur die eine Zeile statt aller Angebote.
+function syncKids(parent, kids) {
+  kids = kids.flat(9).filter((k) => k != null && k !== false);
+  if (!parent.insertBefore || !parent.childNodes) { parent.replaceChildren(...kids); return; }
+  // erst weg, was nicht mehr gebraucht wird – sonst würde ein bleibender großer Knoten verschoben (= neu berechnet),
+  // nur weil vor ihm ein kleiner ersetzt wurde
+  const want = new Set(kids);
+  for (let n = parent.firstChild; n;) { const next = n.nextSibling; if (!want.has(n)) parent.removeChild(n); n = next; }
+  for (let i = 0; i < kids.length; i++) { const cur = parent.childNodes[i]; if (cur !== kids[i]) parent.insertBefore(kids[i], cur || null); }
+}
 const h = (tag, attrs, ...kids) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -90,12 +101,26 @@ const matches = (name, title, mode) => {
   }
   return plainMatch(name, title, mode);
 };
+// Wörter und Wortstämme je Text nur einmal bestimmen: nach jeder Änderung an der Liste wird jedes Angebot mit jedem
+// Eintrag verglichen (467 Angebote × 200 Einträge) – die Texte sind dabei immer dieselben
+const _wordMemo = new Map();
+const wordsOf = (text) => {
+  let e = _wordMemo.get(text);
+  if (!e) {
+    const w = words(text);
+    e = { n: norm(text), w, st: w.map(stem) };
+    if (_wordMemo.size > 8000) _wordMemo.clear();
+    _wordMemo.set(text, e);
+  }
+  return e;
+};
 const plainMatch = (name, title, mode) => {
-  const want = words(name);
-  if (!want.length) return false;
-  if (mode === "part") return want.every((w) => norm(title).includes(w));
-  const have = words(title), hs = have.map(stem);
-  return want.every((w) => { const s = stem(w); return hs.includes(s) || (mode !== "exact" && w.length >= 4 && have.some((x) => x.length > w.length && (x.endsWith(w) || stem(x).endsWith(s)))); });
+  const want = wordsOf(String(name || ""));
+  if (!want.w.length) return false;
+  const have = wordsOf(String(title || ""));
+  if (mode === "part") return want.w.every((w) => have.n.includes(w));
+  const hs = have.st;
+  return want.w.every((w, i) => { const s = want.st[i]; return hs.includes(s) || (mode !== "exact" && w.length >= 4 && have.w.some((x) => x.length > w.length && (x.endsWith(w) || stem(x).endsWith(s)))); });
 };
 
 function sourcesOf(hass, cfg) {

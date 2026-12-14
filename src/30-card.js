@@ -788,7 +788,7 @@ class SmartDiscountsCard extends HTMLElement {
       body.before(...[head, tabs].filter(Boolean));
       return;
     }
-    this._card.replaceChildren(...[head, tabs, body].filter(Boolean));  // ohne Reiter-Leiste sonst „null“ als Text
+    syncKids(this._card, [head, tabs, body]);  // ohne Reiter-Leiste sonst „null“ als Text
   }
   // Kategorie eines Angebots: mit SmartLists dessen Einkaufs-Kategorien (einheitlich über alle Märkte), sonst die des Sensors
   async _loadCats() {
@@ -820,9 +820,19 @@ class SmartDiscountsCard extends HTMLElement {
     return NO_CATEGORY.test(norm(raw)) ? "" : raw;
   }
   _catOf(o) {
-    const smart = this._catMap && this._catMap[o.name], own = this._ownCat(o);
-    const src = this._config.category_source;
-    return (src === "store_only" ? own : src === "store" ? own || smart : smart || own) || this._t.other;
+    // je Angebot einmal bestimmen, solange Kategorien, Einstellung und Sprache gleich bleiben: wird je Zeichnen für jedes
+    // Angebot mehrfach gefragt (Filter, Zähler der Kategorien, Regale), und das Angleichen der Schreibweise ist teuer
+    const m = this._catMemo;
+    if (!m || m.map !== this._catMap || m.cfg !== this._config || m.t !== this._t) this._catMemo = { map: this._catMap, cfg: this._config, t: this._t, of: new WeakMap() };
+    const memo = this._catMemo.of;
+    let v = memo.get(o);
+    if (v === undefined) {
+      const smart = this._catMap && this._catMap[o.name], own = this._ownCat(o);
+      const src = this._config.category_source;
+      v = (src === "store_only" ? own : src === "store" ? own || smart : smart || own) || this._t.other;
+      memo.set(o, v);
+    }
+    return v;
   }
   // "tabs": welche Reiter in welcher Reihenfolge, z. B. [all, watch]. Ohne Angabe alle drei.
   _tabs() {
@@ -988,7 +998,13 @@ class SmartDiscountsCard extends HTMLElement {
     const ro = this._may("add") && this._may("rename") ? null : h("div", { class: "foot", role: "status" }, "🔒 " + t.read_only);
     return h("div", {}, ro, this._stagedBox(), expBox, dupBox, plan, basket, soonBox, mx, h("div", { class: "rows" }, rows.map(line)), sum, this._foot());
   }
+  // „Alle Angebote“ steht in einem bleibenden Rahmen: beim Zeichnen werden nur die Teile ersetzt, die sich geändert haben
   _renderAll(stores) {
+    const wrap = this._allWrap || (this._allWrap = h("div", {}));
+    syncKids(wrap, this._allParts(stores));
+    return wrap;
+  }
+  _allParts(stores) {
     const t = this._t, c = this._config;
     const byCat = this._group === "category";
     const names = (this._items || []).map((i) => i.name).filter(Boolean);
@@ -1015,9 +1031,7 @@ class SmartDiscountsCard extends HTMLElement {
       this._qTimer = setTimeout(() => {
         const host = search.closest(".filters") && search.closest(".filters").parentNode;
         if (!host || !host.isConnected) return;
-        const fresh = this._renderAll(stores);
-        while (host.children.length > 1) host.lastChild.remove();
-        [...fresh.children].slice(1).forEach((el) => host.append(el));
+        syncKids(host, [host.firstElementChild || host.children[0], ...this._allParts(stores).slice(1)]);
       }, 140);
     });
     // Kategorien zum Antippen mit Anzahl: die größten zuerst, der Rest hinter „+N mehr“ – umbrechend, kein Scrollbalken
@@ -1030,6 +1044,20 @@ class SmartDiscountsCard extends HTMLElement {
     const catSel = ranked.length > 1 ? h("div", { class: "catbar" }, cchip("", t.all, pool.length), visible.map((k) => cchip(k, k, counts[k])),
       ranked.length > visible.length || this._allCats ? h("button", { type: "button", class: "chip more", onclick: () => { this._allCats = !this._allCats; this._render(); } },
         this._allCats ? t.less : t.more_n.replace("{n}", ranked.length - visible.length)) : null) : null;
+    // Gezeichnete Zeilen, Kacheln und Regale merken: sie werden wiederverwendet, solange sich an ihnen nichts ändert
+    // (Menge auf der Liste, „passt zu einem Eintrag“). Alles, wovon ihr Aussehen sonst abhängt, leert den Speicher.
+    const asListNow = this._view === "list";
+    const deps = [this._all, this._next, c, this._catMap, this._catOrder, this._hints, JSON.stringify(this._perm || {}), this._hass.language, new Date().toDateString(), byCat, asListNow, this._t];
+    if (!this._kc || this._kc.deps.length !== deps.length || this._kc.deps.some((d, i) => d !== deps[i])) this._kc = { deps, map: new Map() };
+    const kc = this._collect() ? null : this._kc.map, usedKeys = new Set();
+    const keep = (key, sig, build) => {
+      if (!kc || usedKeys.has(key)) return build();  // derselbe Schlüssel zweimal (Angebot doppelt geliefert): das zweite frisch
+      usedKeys.add(key);
+      let e = kc.get(key);
+      if (!e || e.sig !== sig) { e = build(); e.sig = sig; kc.set(key, e); }
+      return e;
+    };
+    const kept = (ns, make) => (o) => { const got = this._onListCount(o), mine = !got && onList(o); return keep(`${ns}|${o.store}|${o.name}|${o.price}`, `${got}|${mine ? 1 : 0}`, () => ({ node: make(o) })).node; };
     const tile = (o) => {
       const got = this._onListCount(o), mine = !got && onList(o);
       // steht genau dieses Angebot schon auf der Liste: Bild grün abgedunkelt, Haken darüber, Anzahl unten rechts
@@ -1054,6 +1082,7 @@ class SmartDiscountsCard extends HTMLElement {
         this._slot(o));
     };
     const asList = this._view === "list";
+    const rowK = kept("r", row), tileK = kept("t", tile), boxRowK = kept("box", row);
     const toggle = h("button", { type: "button", class: "btn vbtn", title: asList ? t.v_tiles : t.v_list, "aria-label": asList ? t.v_tiles : t.v_list,
       onclick: () => { this._view = asList ? "tiles" : "list"; try { localStorage.setItem(this._memKey("view"), this._view); } catch (e) { /* */ } this._render(); } }, asList ? "▦" : "☰");
     const gbtn = h("button", { type: "button", class: "btn vbtn", title: `${t.e_group}: ${byCat ? t.g_store : t.g_cat}`, "aria-label": `${t.e_group}: ${byCat ? t.g_store : t.g_cat}`,
@@ -1069,8 +1098,11 @@ class SmartDiscountsCard extends HTMLElement {
     const firstKeys = new Set();
     const firstOf = (o) => { const k = okey(o), v = hold && hold.key === k ? hold.first : onList(o); if (v) firstKeys.add(k); return v; };
     this._firstKeys = firstKeys;
+    // einmal nach Regal aufteilen statt je Regal alle Angebote durchzugehen
+    const byShelf = new Map();
+    for (const o of shown) { const k = byCat ? this._catOf(o) : o.store; const a = byShelf.get(k); if (a) a.push(o); else byShelf.set(k, [o]); }
     const shelves = keys.map((s) => {
-      const all = shown.filter((o) => (byCat ? this._catOf(o) === s : o.store === s));
+      const all = byShelf.get(s) || [];
       if (!all.length) return null;
       // Angebote für die eigene Liste zuerst
       const sorted = [...all.filter(firstOf), ...all.filter((o) => !firstOf(o))];
@@ -1082,14 +1114,23 @@ class SmartDiscountsCard extends HTMLElement {
         // Standard: aufgeklappt (categories_open: false = zugeklappt); Antippen kehrt es für diese Kategorie um
         const shut = ((c.categories_open === false) !== this._closed.has(s)) && !q && !this._cat;
         const dots = [...new Map(all.map((o) => [o.store, o.color])).entries()].map(([st, col]) => h("span", { class: "dot", title: st, style: `background:${col}` }));
-        return h("div", { class: `shelf fold ${shut ? "" : "open"}` },
-          h("button", { type: "button", class: "foldh", "aria-expanded": String(!shut), onclick: () => { if (this._closed.has(s)) this._closed.delete(s); else this._closed.add(s); this._render(); } },
-            h("b", {}, s), h("span", { class: "sp" }), dots, h("small", {}, `${all.length} ${all.length > 1 ? t.offers : t.offer1}`), h("span", { class: "chev" }, "›")),
-          shut ? null : asList ? h("div", { class: "lrows" }, sorted.map(row)) : h("div", { class: "rail open" }, sorted.map(tile)));
+        const ent = keep(`shelf|c|${s}`, `${shut}|${asList}|${all.length}|${[...new Set(all.map((o) => o.store))].join(",")}`, () => {
+          const slot = shut ? null : asList ? h("div", { class: "lrows" }) : h("div", { class: "rail open" });
+          return { slot, node: h("div", { class: `shelf fold ${shut ? "" : "open"}` },
+            h("button", { type: "button", class: "foldh", "aria-expanded": String(!shut), onclick: () => { if (this._closed.has(s)) this._closed.delete(s); else this._closed.add(s); this._render(); } },
+              h("b", {}, s), h("span", { class: "sp" }), dots, h("small", {}, `${all.length} ${all.length > 1 ? t.offers : t.offer1}`), h("span", { class: "chev" }, "›")), slot) };
+        });
+        if (ent.slot) syncKids(ent.slot, sorted.map(asList ? rowK : tileK));
+        return ent.node;
       }
-      return h("div", { class: "shelf" }, h("h4", {}, this._storeBadge(all[0]), h("small", {}, `${all.length} ${t.offers}`), h("span", { class: "sp" }),
-        all.length > lim && !q && !this._cat ? h("button", { type: "button", onclick: () => { if (open) this._open.delete(s); else this._open.add(s); this._render(); } }, open ? t.less : `${t.all} →`) : null),
-        asList ? h("div", { class: "lrows" }, list.map(row)) : h("div", { class: `rail ${open || c.tile_flow !== "scroll" ? "open" : ""}` }, list.map(tile)));  // Standard: Raster von oben nach unten; "scroll" = eine Zeile zum Wischen
+      const more = all.length > lim && !q && !this._cat;
+      const ent = keep(`shelf|s|${s}`, `${open}|${asList}|${all.length}|${more}|${c.tile_flow}`, () => {
+        const slot = asList ? h("div", { class: "lrows" }) : h("div", { class: `rail ${open || c.tile_flow !== "scroll" ? "open" : ""}` });  // Standard: Raster von oben nach unten; "scroll" = eine Zeile zum Wischen
+        return { slot, node: h("div", { class: "shelf" }, h("h4", {}, this._storeBadge(all[0]), h("small", {}, `${all.length} ${t.offers}`), h("span", { class: "sp" }),
+          more ? h("button", { type: "button", onclick: () => { if (open) this._open.delete(s); else this._open.add(s); this._render(); } }, open ? t.less : `${t.all} →`) : null), slot) };
+      });
+      syncKids(ent.slot, list.map(asList ? rowK : tileK));
+      return ent.node;
     });
     // Oben: was von diesen Angeboten schon auf der Liste steht (zum Einklappen) – im Regal bleibt es zusätzlich stehen
     const cnt = this._counts();
@@ -1100,8 +1141,8 @@ class SmartDiscountsCard extends HTMLElement {
     const mineBox = mineNow.length ? h("div", { class: "staged onlist" },
       h("button", { type: "button", class: "foldh", "aria-expanded": String(!this._mineShut), onclick: () => { this._mineShut = !this._mineShut; this._render(); } },
         h("b", {}, `🛒 ${t.on_yours} · ${mineNow.length}`), h("span", { class: "sp" }), h("small", {}, this._money(mineSum)), h("span", { class: "chev" }, this._mineShut ? "›" : "⌄")),
-      this._mineShut ? null : h("div", { class: "lrows" }, mineNow.map(row))) : null;
-    return h("div", {}, h("div", { class: "filters" }, search, this._locked("group_by") ? null : gbtn, this._locked("all_view") ? null : toggle), whenSel, catSel, mineBox, shown.length ? shelves : h("div", { class: "msg" }, t.no_hits), this._foot());
+      this._mineShut ? null : h("div", { class: "lrows" }, mineNow.map(boxRowK))) : null;
+    return [h("div", { class: "filters" }, search, this._locked("group_by") ? null : gbtn, this._locked("all_view") ? null : toggle), whenSel, catSel, mineBox, shown.length ? shelves : h("div", { class: "msg" }, t.no_hits), this._foot()];
   }
   _foot() {
     const ts = this._sources().map((s) => this._hass.states[s.entity].last_updated).filter(Boolean).sort().pop();
