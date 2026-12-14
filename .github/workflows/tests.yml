@@ -1,0 +1,36 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  card:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: gebaute Datei passt zu src/ und lang/
+        run: python scripts/build.py && git diff --exit-code dist/ha_smartdiscounts-card.js
+      - name: Schnelltest
+        run: node tests/smoke.js "$PWD/dist/ha_smartdiscounts-card.js" | tee smoke.txt && grep -qx OK smoke.txt
+      - run: pip install pytest
+      - run: python -m pytest -q tests
+
+  # „Alle Angebote“ in einem echten Browser: zufällige Schritte müssen genauso aussehen wie frisch gezeichnet
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/fuzz.js
