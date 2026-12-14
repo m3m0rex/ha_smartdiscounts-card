@@ -2,6 +2,18 @@
 
 ## [1.3.47] – 2026-12-14
 
+### Fixed
+
+- **Combined SmartLists lists: offers found their entries again.** When a combined list shows where an entry
+  comes from ("Butter · Shopping" or "[Shopping] Butter"), Home Assistant gets the name with that addition. The
+  card compared it with the plain offer name, so the counter stayed at 0, the box "On your list" missed the
+  entry, and ＋ added a second entry instead of counting up. The card now learns the addition from SmartLists and
+  leaves it out.
+- **Fast ＋ and − always end with the right amount.** Tapping quickly could make the counter jump back (3 → 1 → 3),
+  count double for a moment (6, 9, 12) or lose taps, so the list ended with 2 instead of 4. The card now keeps the
+  amount you chose per product, shows it at once, and writes it with one change at a time until the list reports
+  exactly that amount. Found in a test Home Assistant with a combined list; checked with 50 to 400 ms between taps.
+
 ### Changed
 
 - **"All offers" redraws only what changed.** Every ＋, every change to the list and every setting rebuilt all
