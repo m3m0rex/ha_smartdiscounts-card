@@ -1,0 +1,32 @@
+<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="theme"></style>
+<body><script>
+// Bilder für README und Website: echte Karte, ausgedachte Märkte und Angebote (keine Markennamen, keine echten Daten)
+const P=new URLSearchParams(location.search), DARK=P.get("dark")!=="0", LANG=P.get("lang")||"de";
+document.documentElement.lang=LANG;
+document.getElementById("theme").textContent = DARK
+ ? "body{margin:0;padding:14px;background:#111;color:#e1e1e1;font-family:Roboto,'Noto Sans',Arial,sans-serif;--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--card-background-color:#1c1c1c;--ha-card-background:#1c1c1c;--divider-color:rgba(225,225,225,.12);--primary-color:#03a9f4;--secondary-background-color:#282828} ha-card{display:block;background:#1c1c1c;border-radius:12px;padding:8px}"
+ : "body{margin:0;padding:14px;background:#f0f2f5;color:#212121;font-family:Roboto,'Noto Sans',Arial,sans-serif;--primary-text-color:#212121;--secondary-text-color:#727272;--card-background-color:#fff;--ha-card-background:#fff;--divider-color:rgba(0,0,0,.12);--primary-color:#03a9f4;--secondary-background-color:#e5e5e5} ha-card{display:block;background:#fff;border-radius:12px;padding:8px;box-shadow:0 1px 3px rgba(0,0,0,.08)}";
+const day=(n)=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
+const img=(e,bg)=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><text x="60" y="84" font-size="70" text-anchor="middle" font-family="Noto Color Emoji">${e}</text></svg>`);
+const DE=LANG==="de";
+const T=(de,en)=>DE?de:en;
+const O=(name,emoji,price,old,unit,cat,until=3)=>({title:name,price:price.toFixed(2).replace(".",",")+" €",old_price:old?old.toFixed(2).replace(".",",")+" €":undefined,price_per_unit:unit,end_date:day(until),image:img(emoji,DARK?"#2a2d33":"#f4f1ea"),category:cat});
+const stores={
+ "sensor.frischmarkt_angebote":["Frischmarkt",[O(T("Landbutter mild 250 g","Country butter 250 g"),"🧈",1.99,2.79,"1 kg = 7,96 €",T("Kühlung","Dairy")),O(T("Röstkaffee gemahlen 500 g","Ground coffee 500 g"),"☕",5.99,8.49,"1 kg = 11,98 €",T("Kaffee & Tee","Coffee & tea")),O(T("Bananen","Bananas"),"🍌",1.29,null,"1 kg = 1,29 €",T("Obst & Gemüse","Fruit & veg")),O(T("Spaghetti Nr. 5, 500 g","Spaghetti no. 5, 500 g"),"🍝",1.49,2.29,"1 kg = 2,98 €",T("Nudeln & Reis","Pasta & rice"))]],
+ "sensor.marktkorb_angebote":["Marktkorb",[O(T("Butter 250 g","Butter 250 g"),"🧈",1.79,null,"1 kg = 7,16 €",T("Kühlung","Dairy")),O(T("Mineralwasser 6 × 1,5 l","Mineral water 6 × 1.5 l"),"💧",1.49,2.10,"1 l = 0,17 €",T("Getränke","Drinks")),O(T("Bio-Bananen","Organic bananas"),"🍌",1.69,null,"1 kg = 1,69 €",T("Obst & Gemüse","Fruit & veg"))]],
+ "sensor.sparladen_angebote":["Sparladen",[O(T("Kaffee Crema 1 kg","Coffee crema 1 kg"),"☕",4.49,6.99,"1 kg = 4,49 €",T("Kaffee & Tee","Coffee & tea")),O(T("Spaghetti 500 g","Spaghetti 500 g"),"🍝",0.79,null,"1 kg = 1,58 €",T("Nudeln & Reis","Pasta & rice")),O(T("Äpfel Elstar 1 kg","Elstar apples 1 kg"),"🍎",1.99,2.49,"1 kg = 1,99 €",T("Obst & Gemüse","Fruit & veg"))]],
+};
+const COLORS={Frischmarkt:"#c62828",Marktkorb:"#1565c0",Sparladen:"#2e7d32"};
+let items=[T("Butter","Butter"),T("Kaffee","Coffee"),T("Bananen","Bananas"),T("Mineralwasser","Mineral water"),"Spaghetti"].map((s,i)=>({uid:"u"+i,summary:s,description:"",status:"needs_action"}));
+const st={"todo.einkauf":{entity_id:"todo.einkauf",state:String(items.length),last_updated:new Date().toISOString(),attributes:{friendly_name:T("Einkauf","Shopping"),supported_features:127}}};
+for (const [id,[name,list]] of Object.entries(stores)) st[id]={entity_id:id,state:String(list.length),last_updated:new Date(Date.now()-36e5).toISOString(),attributes:{friendly_name:name+T(" Angebote"," offers"),discounts:list}};
+const ud={}; window.__items=()=>items;
+const bump=()=>{ st["todo.einkauf"]={...st["todo.einkauf"],state:String(items.length),last_updated:new Date().toISOString()}; };
+window.hass={language:LANG,locale:{language:LANG},themes:{darkMode:DARK},config:{components:["todo"]},user:{is_admin:true,id:"u",name:"Anna"},states:st,services:{},
+ callWS:(m)=>Promise.resolve(m.type==="todo/item/list"?{items}:m.type==="frontend/get_user_data"?{value:ud[m.key]||null}:m.type==="frontend/set_user_data"?(ud[m.key]=m.value,{}):{}),
+ callService:(d,sv,data)=>{ if(sv==="add_item") items=[...items,{uid:"n"+items.length,summary:data.item,description:data.description||"",status:"needs_action"}]; if(sv==="update_item") items=items.map(i=>i.uid===data.item?{...i,...(data.rename!=null?{summary:data.rename}:{}),...(data.status?{status:data.status}:{})}:i); if(sv==="remove_item"){ const ids=[].concat(data.item); items=items.filter(i=>!ids.includes(i.uid)); } bump(); window.card&&(window.card.hass={...window.hass,states:{...st}}); return Promise.resolve(); },callApi:()=>Promise.resolve({})};
+</script><script src="../../../dist/ha_smartdiscounts-card.js"></script><script>
+const c=document.createElement("smartdiscounts-card"); window.card=c;
+c.setConfig({list:"todo.einkauf",all_view:"tiles",group_by:"store",title:T("Angebote","Offers"),sources:Object.keys(stores).map(e=>({entity:e,store:stores[e][0],color:COLORS[stores[e][0]]})),default_tab:P.get("tab")||"all",...JSON.parse(P.get("cfg")||"{}")}); document.body.append(c); c.hass=hass;
+</script></body></html>

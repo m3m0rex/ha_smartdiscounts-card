@@ -151,6 +151,10 @@ function storeOf(src, state) {
 // alle Angebote aller Quellen, vereinheitlicht
 // Datum aus einem Sensor: „2026-12-19“, „19.12.2026“, „19.12.“ oder „19.12“ (ohne Jahr: dieses, außer der Tag liegt
 // mehr als ein halbes Jahr zurück – dann nächstes Jahr, z. B. „02.01.“ im Dezember). Sonst null.
+// heutiger Tag in Ortszeit („2026-12-14“) – toISOString() wäre UTC, dann gälte zwischen 0 und 1/2 Uhr noch der Vortag
+function localDay(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 function isoDay(v) {
   const s = String(v == null ? "" : v).trim();
   let m = s.match(/^(\d{4})-(\d\d)-(\d\d)/);
@@ -166,7 +170,7 @@ function isoDay(v) {
 const PREVIEW_RE = /preview|vorschau|(^|[^a-z])next([^a-z]|$)|next_?week|naechste_?woche|nachste_?woche|upcoming|kommende/;
 function collectOffers(hass, cfg) {
   const out = [], seen = new Map();  // dasselbe Angebot aus zwei Sensoren (z. B. zwei Integrationen für denselben Markt) nur einmal
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   for (const src of sourcesOf(hass, cfg)) {
     const state = hass.states[src.entity];
     // bekannte Namen zuerst; sonst das erste Attribut, das eine Liste von Einträgen ist (z. B. bei einem Vorschau-Sensor)
@@ -237,7 +241,10 @@ function sourcesCached(hass, cfg) {
   const key = JSON.stringify(cfg === undefined ? "auto" : cfg), hit = _srcCache.get(key), now = Date.now();
   // Ein neuer Sensor (z. B. ein Markt, dessen Integration gerade startet) ändert die Zahl der Entitäten – dann sofort neu
   // suchen, sonst fehlte er bis zur nächsten Änderung in Home Assistant
-  const count = Object.keys(hass.states).length;
+  // … und ein Sensor, der nach einem Neustart erst „nicht verfügbar“ war und jetzt Daten hat, ebenso
+  let all = 0, ready = 0;
+  for (const id in hass.states) { all += 1; if (id.startsWith("sensor.")) { const v = hass.states[id].state; if (v !== "unavailable" && v !== "unknown") ready += 1; } }
+  const count = `${all}/${ready}`;
   if (hit && now - hit.t < 10000 && hit.count === count && hit.list.every((x) => hass.states[x.entity])) return hit.list;
   const list = sourcesOf(hass, cfg);
   _srcCache.set(key, { t: now, count, list });
@@ -246,7 +253,7 @@ function sourcesCached(hass, cfg) {
 const _offerCache = new Map();
 function offersCached(hass, cfg) {
   const key = JSON.stringify(cfg === undefined ? "auto" : cfg);
-  const sig = sourcesCached(hass, cfg).map((x) => `${x.entity}:${hass.states[x.entity].last_updated || hass.states[x.entity].state}`).join("|") + "|" + new Date().toISOString().slice(0, 10) + "|" + PREVIEW_DAY;
+  const sig = sourcesCached(hass, cfg).map((x) => `${x.entity}:${hass.states[x.entity].last_updated || hass.states[x.entity].state}`).join("|") + "|" + localDay() + "|" + PREVIEW_DAY;
   const hit = _offerCache.get(key);
   if (hit && hit.sig === sig) return hit.list;
   const list = collectOffers(hass, cfg);

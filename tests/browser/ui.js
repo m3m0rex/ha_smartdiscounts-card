@@ -71,6 +71,38 @@ const path = require("path");
     } catch (e) { bad.push("Editor: " + e.message); }
     return bad;
   });
+  // Kombinierte Liste: ＋/− ändert nur den eigenen Eintrag, nie den gleichen Artikel auf der Liste eines anderen
+  const p2 = await b.newPage({ viewport: { width: 420, height: 900 } });
+  p2.on("pageerror", (e) => errors.push("kombiniert: " + e.message.slice(0, 200)));
+  await p2.goto("file://" + path.join(__dirname, "offers.html") + "?items=30&off=120&combined=1");
+  await p2.waitForTimeout(1500);
+  bad.push(...await p2.evaluate(async () => {
+    const c = window.card, root = c.shadowRoot, bad = []; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const until = async (fn, ms = 6000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn()) return true; await wait(50); } return false; };
+    c._tab = "all"; c._render(); await wait(150);
+    const zero = root.querySelector(".stepper.slot.zero button:last-child"); const name = zero.getAttribute("aria-label").replace(/^[^:]*:\s*/, "");
+    // Ben hat genau diesen Artikel schon auf seiner Liste
+    window.__items().push({ uid: "ben1", summary: name, description: "", status: "needs_action" }); window.srcOf.ben1 = "todo.b";
+    await c._loadList(); c._sig = null; c._render(); await wait(150);
+    const slot = () => [...root.querySelectorAll(".stepper.slot")].find((s) => s.querySelector("b") && [...s.querySelectorAll("button")].some((x) => (x.getAttribute("aria-label") || "").endsWith(name)));
+    const shown = () => Number(slot().querySelector("b").textContent);
+    if (shown() !== 0) bad.push(`kombiniert: Zähler zeigt ${shown()} statt 0 (Bens Eintrag mitgezählt)`);
+    slot().querySelectorAll("button")[1].click();
+    await until(() => window.__items().some((i) => i.uid !== "ben1" && i.summary.startsWith(name.replace(/\s+\d+$/, ""))));
+    await wait(1500);
+    const ben = () => window.__items().find((i) => i.uid === "ben1");
+    // „Barilla Saft 6“ heißt auf der Liste „Barilla Saft“ (die 6 am Ende wäre die Anzahl)
+    const base = (t) => t.replace(/^\d+x\s+/i, "").replace(/\s+\d+$/, "");
+    const own = () => window.__items().filter((i) => i.uid !== "ben1" && i.status !== "completed" && base(i.summary) === base(name));
+    if (!ben() || ben().summary !== name) bad.push("kombiniert: ＋ hat Bens Eintrag geändert: " + JSON.stringify(ben()));
+    if (own().length !== 1) bad.push("kombiniert: eigener Eintrag nach ＋: " + JSON.stringify(own().map((i) => i.summary)));
+    slot().querySelectorAll("button")[0].click();
+    await until(() => !own().length); await wait(1500);
+    if (!ben()) bad.push("kombiniert: − hat Bens Eintrag gelöscht");
+    if (own().length) bad.push("kombiniert: eigener Eintrag nach − noch da");
+    return bad;
+  }));
+  await p2.close();
   const all = [...bad, ...errors.map((e) => "Seitenfehler: " + e)];
   console.log(all.length ? all.join("\n") : "OK");
   await b.close(); process.exit(all.length ? 1 : 0);

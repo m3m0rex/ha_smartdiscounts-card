@@ -102,7 +102,7 @@ class SmartDiscountsCard extends HTMLElement {
   _remember() {
     this._hints = {};
     if (this._config.show_price_trend === false) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDay();
     let seen = {};
     try { seen = JSON.parse(localStorage.getItem("smartdiscounts-prices") || "{}") || {}; } catch (e) { seen = {}; }
     const r = rememberPrices(seen, this._all, today);
@@ -166,7 +166,7 @@ class SmartDiscountsCard extends HTMLElement {
       this._items = (r.items || []).filter((i) => i.status !== "completed").map((i) => { const text = this._unlabel(i.summary || ""); return { uid: i.uid, raw: i.summary || "", text, note: i.description || "", name: itemName(text) }; });
     } catch (e) { this._items = []; this._error = (e && e.message) || this._t.error; }
     this._cntFor = null;
-    if (light && this._perm) { this._storeFilter(); return; }
+    if (light && this._perm) { this._mineFilter(); this._storeFilter(); return; }
     // Mit SmartLists: dessen Rechte für diese Liste und diesen Benutzer gelten auch hier (nur abhaken = nichts hinzufügen/ändern).
     this._perm = { add: true, rename: true, delete: true, note: true };
     this._mine = [];
@@ -195,16 +195,25 @@ class SmartDiscountsCard extends HTMLElement {
         // Kombinierte Liste mit "mine_only": nur Artikel aus Quell-Listen, die zu diesem Benutzer gehören
         // Markt je Eintrag, wie SmartLists ihn sieht (auch ohne @: Wort im Text, Standard-Markt der Liste) – für stores_list
         this._itemStores = Array.isArray(r && r.items) ? Object.fromEntries(r.items.map((i) => [i.uid, (i.tags || []).filter((x) => x.kind === "store").map((x) => norm(x.value))])) : {};
-        if (r && r.type === "combined" && this._config.mine_only && Array.isArray(r.sources) && Array.isArray(r.items)) {
-          const mine = new Set(r.sources.filter((s) => s.mine).map((s) => s.entity_id));
-          const src = Object.fromEntries(r.items.map((i) => [i.uid, i.source_entity]));
-          this._items = this._items.filter((i) => !src[i.uid] || mine.has(src[i.uid]));
-        }
+        // Kombinierte Liste: Herkunft je Eintrag und die eigenen Quell-Listen – ＋/− ändert nur eigene Einträge, und
+        // "mine_only" zeigt nur sie (auch nach dem leichten Nachladen, das die Herkunft nicht neu holt)
+        if (r && r.type === "combined" && Array.isArray(r.sources) && Array.isArray(r.items)) {
+          this._mineIds = new Set(r.sources.filter((s) => s.mine).map((s) => s.entity_id));
+          this._srcOf = Object.fromEntries(r.items.map((i) => [i.uid, i.source_entity]));
+        } else { this._mineIds = null; this._srcOf = null; }
+        this._mineFilter();
       }
       catch (e) { /* keine SmartLists-Liste oder kein Zugriff: Home Assistant entscheidet beim Schreiben */ }
     }
     this._storeFilter();
   }
+  // Eintrag aus einer eigenen Quell-Liste? (Nicht kombinierte Listen: alles. Noch unbekannte Einträge – eben erst
+  // hinzugefügt – gelten als eigene, bis das nächste volle Laden ihre Herkunft kennt.)
+  _isMine(i) {
+    const s = this._srcOf && this._srcOf[i.uid];
+    return !s || !this._mineIds || this._mineIds.has(s);
+  }
+  _mineFilter() { if (this._config.mine_only && this._mineIds && this._items) this._items = this._items.filter((i) => this._isMine(i)); }
   // Herkunfts-Zusatz einer kombinierten SmartLists-Liste abschneiden (gelernt beim letzten vollen Laden, siehe _loadList)
   _unlabel(text) {
     const l = this._lbl;
@@ -237,7 +246,14 @@ class SmartDiscountsCard extends HTMLElement {
     this._sig = sig;
     // Angebote nur neu einlesen, wenn sich eine Angebots-Quelle geändert hat – nicht bei jeder Änderung an der Liste
     // (sonst kostet jedes ＋ das Einlesen aller Angebote und die Kategorien von SmartLists)
-    const osig = this._sources().map((s) => `${s.entity}=${st[s.entity] ? st[s.entity].last_updated || st[s.entity].state : ""}`).join("|") + "|" + (this._config.use_bonus ? 1 : 0);
+    // mit dem Tag: um Mitternacht fallen abgelaufene Angebote weg und „demnächst“ wird „jetzt“ – auch wenn sich kein
+    // Sensor ändert (Karte bleibt offen, z. B. auf einem Wand-Tablet; dafür der Wecker unten)
+    const osig = this._sources().map((s) => `${s.entity}=${st[s.entity] ? st[s.entity].last_updated || st[s.entity].state : ""}`).join("|") + "|" + (this._config.use_bonus ? 1 : 0) + "|" + localDay();
+    if (!this._midnight) {
+      const n = new Date(), next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5);
+      this._midnight = setTimeout(() => { this._midnight = null; this._refresh(true); }, next - n);
+      if (this._midnight && this._midnight.unref) this._midnight.unref();  // Node (Tests): nicht aufs Ende warten
+    }
     if (force || osig !== this._osig || !this._every) {
       this._osig = osig;
       // „demnächst“ (gilt erst ab einem späteren Tag) getrennt führen: alles Übrige rechnet nur mit dem, was jetzt gilt
@@ -1270,7 +1286,7 @@ class SmartDiscountsCard extends HTMLElement {
   }
   // Ist das an den Eintrag geschriebene Angebot abgelaufen? (⚙OFFER-Zeile von SmartLists oder die lesbare 🏷️-Zeile)
   _expiredNote(note) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDay();
     for (const l of String(note || "").split("\n")) {
       const j = l.match(/[⚙\u2699]\ufe0f?\s*OFFER\s*:\s*(\{.*\})/);
       if (j) { try { const e = String(JSON.parse(j[1]).e || "").slice(0, 10); if (e && e < today) return true; } catch (e) { /* */ } }
@@ -1325,7 +1341,8 @@ class SmartDiscountsCard extends HTMLElement {
   _counts() {
     if (this._cntFor !== this._items || !this._cnt) {
       this._cntFor = this._items; this._cnt = new Map(); this._onl = new Map();
-      (this._items || []).forEach((i) => { const k = this._key(i.text); if (k) this._cnt.set(k, (this._cnt.get(k) || 0) + this._countOf(i.text)); });
+      // Zähler an ＋/−: nur die eigenen Einträge – ＋/− ändert auch nur sie, nie den gleichen Artikel auf der Liste eines anderen
+      (this._items || []).forEach((i) => { const k = this._key(i.text); if (k && this._isMine(i)) this._cnt.set(k, (this._cnt.get(k) || 0) + this._countOf(i.text)); });
       // per ＋/− gewählte Menge, die noch nicht in der Liste angekommen ist (_want): die zählt, nicht der alte Stand
       if (this._want) for (const [k, w] of this._want) { if (w.n > 0) this._cnt.set(k, w.n); else this._cnt.delete(k); }
     }
@@ -1369,7 +1386,7 @@ class SmartDiscountsCard extends HTMLElement {
       for (let round = 0; round < 10 && !done; round++) {
         await this._loadList(true);
         this._render();  // was sich sonst an der Liste geändert hat, gleich zeigen (Summe im Kasten, andere Zähler)
-        const real = (this._items || []).filter((i) => this._key(i.text) === key);
+        const real = (this._items || []).filter((i) => this._key(i.text) === key && this._isMine(i));
         const have = real.reduce((a, i) => a + this._countOf(i.text), 0), target = w.n;
         if (have === target) { done = true; break; }
         if (!real.length) {
@@ -1393,7 +1410,7 @@ class SmartDiscountsCard extends HTMLElement {
     // weiter getippt, dann gleich noch eine Runde mit der neuen Menge
     const cur = want.get(key);
     if (cur === w) {
-      const have = (this._items || []).filter((i) => this._key(i.text) === key).reduce((a, i) => a + this._countOf(i.text), 0);
+      const have = (this._items || []).filter((i) => this._key(i.text) === key && this._isMine(i)).reduce((a, i) => a + this._countOf(i.text), 0);
       // nach einem Fehler nicht immer wieder versuchen – die Meldung kam, die Anzeige zeigt wieder den echten Stand
       if (done && have !== w.n && !w.failed) setTimeout(() => this._syncWant(key), 50); else want.delete(key);
     } else if (cur) setTimeout(() => this._syncWant(key), 50);
