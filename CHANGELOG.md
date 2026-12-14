@@ -10,6 +10,8 @@
     mixed into this week's offers.
   - "Valid until" that ALDI and NORMA give once for the whole sensor, often without a year ("19.12."), is used for
     every offer. Offers whose date has passed disappear.
+  - Nahkauf markets (they come with the REWE integration) are called "Nahkauf" instead of "REWE", and ALDI SÜD is
+    called "ALDI Süd" instead of "ALDI".
   - Sensors of Grocery Deals (`sensor.grocery_deals_…`) are not picked up automatically: they only copy offers from
     the store sensors and would show them twice.
 - **Combined SmartLists lists: offers found their entries again.** When a combined list shows where an entry
