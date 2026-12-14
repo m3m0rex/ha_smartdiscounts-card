@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.48] – 2026-12-14
+
+### Fixed
+- **＋ did nothing on Home Assistant's own shopping list.** That list cannot store notes, and Home Assistant refused
+  every item the card added with the offer as a note. The card now adds the item without a note on such lists.
+- **No endless retries after an error.** When adding or changing an item failed, the card kept trying again.
+- **A market that starts after the card was missing.** When an offers sensor appeared a few seconds after another one
+  (for example while Home Assistant starts), the card did not show its offers until something else changed.
+
 ## [1.3.47] – 2026-12-14
 
 ### Fixed

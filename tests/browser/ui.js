@@ -52,6 +52,17 @@ const path = require("path");
     const first = root.querySelector(".lrow .ck");
     if (!first) bad.push("kein Haken in Meine Einkaufsliste");
     else { const n0 = root.querySelectorAll(".lrow").length; first.click(); await until(() => root.querySelectorAll(".lrow").length === n0 - 1); if (root.querySelectorAll(".lrow").length !== n0 - 1) bad.push("Abhaken entfernt die Zeile nicht"); }
+    // Liste ohne Notizen (Einkaufsliste von Home Assistant): ＋ muss ohne Beschreibung hinzufügen, sonst lehnt HA ab
+    try {
+      window.hass.states["todo.demo"].attributes.supported_features = 7;  // anlegen, löschen, ändern – keine Beschreibung
+      c._tab = "all"; c._render(); await wait(150);
+      const add = [...root.querySelectorAll("button")].find((x) => (x.getAttribute("aria-label") || "").startsWith("Auf die Liste: "));
+      const what = add.getAttribute("aria-label").slice(15); const n0 = window.__items().length;
+      add.click(); await until(() => window.__items().length > n0, 6000);
+      if (window.__items().length <= n0) bad.push("ohne Notizen: „" + what + "“ nicht hinzugefügt");
+      else if (window.lastData && "description" in window.lastData) bad.push("ohne Notizen: Beschreibung mitgeschickt");
+      delete window.hass.states["todo.demo"].attributes.supported_features;
+    } catch (e) { bad.push("ohne Notizen: " + e.message); }
     // 3. Editor baut sich auf
     try {
       const ed = document.createElement("smartdiscounts-card-editor"); ed.hass = window.hass; ed.setConfig({ list: "todo.demo" }); document.body.append(ed); await wait(200);

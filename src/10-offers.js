@@ -235,9 +235,12 @@ const setPreviewDay = (name) => { const i = ["sunday", "monday", "tuesday", "wed
 const _srcCache = new Map();
 function sourcesCached(hass, cfg) {
   const key = JSON.stringify(cfg === undefined ? "auto" : cfg), hit = _srcCache.get(key), now = Date.now();
-  if (hit && now - hit.t < 10000 && hit.list.every((x) => hass.states[x.entity])) return hit.list;
+  // Ein neuer Sensor (z. B. ein Markt, dessen Integration gerade startet) ändert die Zahl der Entitäten – dann sofort neu
+  // suchen, sonst fehlte er bis zur nächsten Änderung in Home Assistant
+  const count = Object.keys(hass.states).length;
+  if (hit && now - hit.t < 10000 && hit.count === count && hit.list.every((x) => hass.states[x.entity])) return hit.list;
   const list = sourcesOf(hass, cfg);
-  _srcCache.set(key, { t: now, list });
+  _srcCache.set(key, { t: now, count, list });
   return list;
 }
 const _offerCache = new Map();

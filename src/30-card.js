@@ -1006,7 +1006,7 @@ class SmartDiscountsCard extends HTMLElement {
     const total = chosen.reduce((a, [, o]) => a + o.price, 0);
     const sum = h("div", { class: "sum" }, h("div", {}, chosen.length ? t.chosen.replace("{n}", chosen.length) : t.pick_hint,
       chosen.length ? h("small", {}, `${t.sum} ${this._money(total)} · ${[...new Set(chosen.map(([, o]) => o.store))].join(", ")}`) : null),
-      h("span", { class: "sp" }), chosen.length && this._may("rename") ? h("button", { type: "button", class: "btn pri", onclick: (e) => this._apply(chosen, e.currentTarget) }, t.apply) : null);
+      h("span", { class: "sp" }), chosen.length && this._may("rename") && this._canNote(this._config.list) ? h("button", { type: "button", class: "btn pri", onclick: (e) => this._apply(chosen, e.currentTarget) }, t.apply) : null);
     const same = (i) => `${norm(this._withCount(i.text, 1)).replace(/\s+/g, " ").trim()}|${String(i.note || "").trim()}`;
     const groups = Object.values(items.reduce((a, i) => { const k = same(i); if (i.name) (a[k] = a[k] || []).push(i); return a; }, {})).filter((g) => g.length > 1);
     const dupBox = groups.length && !this._dupLater && this._may("rename") && this._may("delete") ? groups.slice(0, 3).map((g) => h("div", { class: "expbox", role: "status" }, h("b", {}, "🧹 " + t.dup_n.replace("{name}", g[0].name).replace("{n}", g.length)),
@@ -1227,6 +1227,14 @@ class SmartDiscountsCard extends HTMLElement {
   }
   _locked(k) { const l = this._config.locked; return l === true || (Array.isArray(l) && l.includes(k)); }
   _addKey() { return `smartdiscounts-addto:${(this._hass.user && this._hass.user.id) || ""}:${this._config.list}`; }
+  // Kann die Liste Beschreibungen (Notizen) speichern? Die Einkaufsliste von Home Assistant (shopping_list) z. B. nicht –
+  // dort lehnt Home Assistant jedes Hinzufügen mit Beschreibung ab. Unbekannt = ja.
+  _canNote(entity) {
+    const st = this._hass && this._hass.states[entity];
+    const f = st && st.attributes && st.attributes.supported_features;
+    return f == null || (Number(f) & 64) !== 0;  // TodoListEntityFeature.SET_DESCRIPTION_ON_ITEM
+  }
+  _noteIf(entity, data, note) { return note && this._canNote(entity) ? { ...data, description: note } : data; }
   _addTarget() {
     const mine = this._mine || [];
     let own = this._addOwn || "";  // ohne Browser-Speicher (privates Fenster) gilt die Wahl, solange die Karte offen ist
@@ -1275,13 +1283,14 @@ class SmartDiscountsCard extends HTMLElement {
     btn.disabled = true;
     try {
       if ((this._hass.config.components || []).includes("smartlists")) await this._hass.callWS({ type: "smartlists/clear_expired_offers", entity_id: this._config.list });
-      else for (const it of this._items.filter((i) => this._expiredNote(i.note)))
+      else if (this._canNote(this._config.list)) for (const it of this._items.filter((i) => this._expiredNote(i.note)))
         await this._hass.callService("todo", "update_item", { item: it.uid, description: this._cleanNote(it.note) }, { entity_id: this._config.list });
       this._sig = null; await this._refresh(true);
     } catch (e) { btn.disabled = false; btn.textContent = (e && e.message) || this._t.error; }
   }
   _cleanNote(note) { return String(note || "").split("\n").filter((l) => !/^\s*([⚙⚙]️?\s*OFFER\s*:|🏷️)/.test(l)).join("\n").trim(); }
   async _apply(chosen, btn) {
+    if (!this._canNote(this._config.list)) return;
     btn.disabled = true;
     try {
       for (const [uid, o] of chosen) {
@@ -1368,7 +1377,7 @@ class SmartDiscountsCard extends HTMLElement {
           // schon hinzugefügt, die Liste kennt den Eintrag aber noch nicht: warten statt ein zweites Mal anlegen
           if (w.added && Date.now() - w.added < 6000) { await sleep(500); continue; }
           // "add_to": in diese Liste hinzufügen (z. B. die eigene Quell-Liste einer kombinierten Liste) – sonst in "list"
-          await this._hass.callService("todo", "add_item", { item: this._withCount(w.o.name, target), description: w.note }, { entity_id: this._addTarget() });
+          await this._hass.callService("todo", "add_item", this._noteIf(this._addTarget(), { item: this._withCount(w.o.name, target) }, w.note), { entity_id: this._addTarget() });
           w.added = Date.now();
           continue;
         }
@@ -1378,14 +1387,15 @@ class SmartDiscountsCard extends HTMLElement {
           if (real.length > 1) await this._hass.callService("todo", "remove_item", { item: real.slice(1).map((i) => i.uid) }, { entity_id: this._config.list });
         }
       }
-    } catch (e) { done = true; this._toastErr(e); }
+    } catch (e) { done = true; w.failed = true; this._toastErr(e); }
     w.busy = false;
     // Schreiben beendet (oder aufgegeben): ab jetzt gilt wieder, was die Liste meldet – außer es wurde inzwischen
     // weiter getippt, dann gleich noch eine Runde mit der neuen Menge
     const cur = want.get(key);
     if (cur === w) {
       const have = (this._items || []).filter((i) => this._key(i.text) === key).reduce((a, i) => a + this._countOf(i.text), 0);
-      if (done && have !== w.n) setTimeout(() => this._syncWant(key), 50); else want.delete(key);
+      // nach einem Fehler nicht immer wieder versuchen – die Meldung kam, die Anzeige zeigt wieder den echten Stand
+      if (done && have !== w.n && !w.failed) setTimeout(() => this._syncWant(key), 50); else want.delete(key);
     } else if (cur) setTimeout(() => this._syncWant(key), 50);
     this._sig = null; this._cntFor = null; this._render();
   }
@@ -1475,7 +1485,7 @@ class SmartDiscountsCard extends HTMLElement {
     btn.disabled = true;
     try {
       for (const o of this._staged.slice()) {
-        await this._hass.callService("todo", "add_item", { item: o.name, description: this._offerNote(o) }, { entity_id: this._addTarget() });
+        await this._hass.callService("todo", "add_item", this._noteIf(this._addTarget(), { item: o.name }, this._offerNote(o)), { entity_id: this._addTarget() });
         this._staged.splice(this._stagedIdx(o), 1); this._saveStaged();
       }
       this._sig = null; await this._loadList(); this._render();
