@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Testseite für die SmartDiscounts-Karte in einem echten Browser: 467 Beispiel-Angebote (zwei Märkte + Vorschau),
      200 Einträge und ein nachgebautes Home Assistant. Gebraucht von fuzz.js; ?cfg={…} wählt Einstellungen. --><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{margin:0;background:#111;color:#e6e6e6;font-family:Roboto,Arial,sans-serif;--primary-text-color:#e6e6e6;--secondary-text-color:#9e9e9e;--card-background-color:#1c1c1c;--divider-color:#333;--primary-color:#03a9f4} ha-card{display:block;background:#1c1c1c;padding:8px}</style>
+<style>body{margin:0;background:#111;color:#e6e6e6;font-family:Roboto,Arial,sans-serif;--primary-text-color:#e6e6e6;--secondary-text-color:#9e9e9e;--card-background-color:#1c1c1c;--divider-color:#333;--primary-color:#03a9f4;--secondary-background-color:#282828} ha-card{display:block;background:#1c1c1c;padding:8px}</style>
 <body><script>
 const NITEMS=+(new URLSearchParams(location.search).get("items")||200), NOFF=+(new URLSearchParams(location.search).get("off")||350);
 const day=(n)=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
@@ -18,10 +18,30 @@ const st={"todo.demo":{entity_id:"todo.demo",state:String(NITEMS),last_updated:"
 const ud={}; window.calls=[]; window.__items=()=>items;
 // ?combined=1: kombinierte SmartLists-Liste – Einträge aus der eigenen Liste (todo.a) und der eines anderen (todo.b)
 const COMBINED=new URLSearchParams(location.search).get("combined")==="1"; window.srcOf={};
+// ?watch=shared: SmartLists-Merklisten mit einer geteilten Liste von Anna (für ui.js)
+const WSH=new URLSearchParams(location.search).get("watch")==="shared";
+const W={sel:"l1",own:[{id:"l1",name:"Merkliste",names:["Kaffee"],share:{all:false,users:["b"]},members:{b:{state:"hidden",mute:false}}}],
+  shared:[{id:"a:p1",name:"Party",names:["Chips","Cola"],owner:"Anna",state:"pending",mute:false}],people:[{id:"b",name:"Ben"},{id:"c",name:"Carla"}]};
+window.W=W;
+const wPayload=()=>{ const cur=[...W.own,...W.shared].find(x=>x.id===W.sel)||W.own[0]; W.sel=cur.id;
+  return {names:cur.names.slice(),items:cur.names.map(n=>({name:n,list:cur.id})),notify:true,targets:[],list:cur.id,default:"l1",show_all:false,household_allowed:true,
+   lists:[...W.own.map(x=>({id:x.id,name:x.name,count:x.names.length,...(x.share?{share:x.share,members:Object.entries(x.members||{}).map(([id,m])=>({id,name:(W.people.find(p=>p.id===id)||{}).name,...m}))}:{})})),
+     ...W.shared.filter(x=>x.state!=="hidden").map(x=>({id:x.id,name:x.name,count:x.names.length,shared:true,owner:x.owner,state:x.state,mute:x.mute}))],
+   hidden:W.shared.filter(x=>x.state==="hidden").map(x=>({id:x.id,name:x.name,count:x.names.length,shared:true,owner:x.owner,state:"hidden",mute:x.mute})),
+   people:W.people,services:[],entities:[]}; };
+const wReply=(m)=>{ if(!WSH) return null;
+  if(m.type==="smartlists/watch"){ if(m.list) W.sel=m.list; return wPayload(); }
+  if(m.type!=="smartlists/watch_set") return null;
+  if(m.list) W.sel=m.list; const cur=[...W.own,...W.shared].find(x=>x.id===W.sel);
+  if(m.share&&!cur.owner) cur.share={all:m.share.all,users:m.share.users||[]};
+  if(m.membership&&cur.owner){ cur.state=m.membership; if(m.membership==="hidden") W.sel="l1"; }
+  if(typeof m.mute==="boolean"&&cur.owner) cur.mute=m.mute;
+  if(m.add) cur.names.push(m.add); if(m.remove) cur.names=cur.names.filter(n=>n!==m.remove);
+  return wPayload(); };
 const slReply=(m)=>m.type==="smartlists/get_list"?{type:"combined",permissions:{add:true,rename:true,delete:true,toggle:true},sources:[{entity_id:"todo.a",name:"Ich",mine:true},{entity_id:"todo.b",name:"Ben",mine:false}],
   items:items.filter(i=>i.status!=="completed").map(i=>({uid:i.uid,text:i.summary,tags:[],source_entity:srcOf[i.uid]||"todo.a"}))}:null;
-window.hass={language:"de",config:{components:COMBINED?["todo","smartlists"]:["todo"]},user:{is_admin:false,id:"u"},states:st,services:{},
- callWS:(m)=>Promise.resolve(COMBINED&&slReply(m)?slReply(m):m.type==="todo/item/list"?{items}:m.type==="frontend/get_user_data"?{value:ud[m.key]||null}:m.type==="frontend/set_user_data"?(ud[m.key]=m.value,{}):{}),
+window.hass={language:"de",config:{components:COMBINED||WSH?["todo","smartlists"]:["todo"]},user:{is_admin:false,id:"u"},states:st,services:{},
+ callWS:(m)=>Promise.resolve(wReply(m)?wReply(m):COMBINED&&slReply(m)?slReply(m):m.type==="todo/item/list"?{items}:m.type==="frontend/get_user_data"?{value:ud[m.key]||null}:m.type==="frontend/set_user_data"?(ud[m.key]=m.value,{}):{}),
  callService:(d,sv,data)=>{ calls.push(sv); window.lastData=data; if(sv==="add_item"&&data.description&&st["todo.demo"].attributes.supported_features===7) return Promise.reject(new Error("Entity does not support setting field: description")); if(sv==="add_item") items=[...items,{uid:"n"+items.length,summary:data.item,description:data.description||"",status:"needs_action"}]; if(sv==="update_item") items=items.map(i=>i.uid===data.item?{...i,...(data.rename!=null?{summary:data.rename}:{}),...(data.status?{status:data.status}:{})}:i); if(sv==="remove_item"){ const ids=[].concat(data.item); items=items.filter(i=>!ids.includes(i.uid)); } return new Promise(r=>setTimeout(r,30)); },callApi:()=>Promise.resolve({})};
 </script><script src="../../dist/ha_smartdiscounts-card.js"></script><script>
 const c=document.createElement("smartdiscounts-card"); window.card=c;

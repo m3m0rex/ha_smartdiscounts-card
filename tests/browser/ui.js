@@ -103,6 +103,42 @@ const path = require("path");
     return bad;
   }));
   await p2.close();
+  // Geteilte Merkliste (Feature-Wunsch #3): Annas Liste annehmen, stumm schalten, ausblenden, zurückholen; eigene teilen
+  const p3 = await b.newPage({ viewport: { width: 420, height: 900 } });
+  p3.on("pageerror", (e) => errors.push("geteilt: " + e.message.slice(0, 200)));
+  await p3.goto("file://" + path.join(__dirname, "offers.html") + "?items=30&off=120&watch=shared&cfg=" + encodeURIComponent(JSON.stringify({ default_tab: "watch" })));
+  await p3.waitForTimeout(1500);
+  bad.push(...await p3.evaluate(async () => {
+    const c = window.card, root = c.shadowRoot, bad = [], W = window.W; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const text = () => root.querySelector("ha-card").textContent.replace(/\s+/g, " ");
+    const btn = (label) => [...root.querySelectorAll("button")].find((x) => x.textContent.trim() === label || x.textContent.trim().endsWith(label));
+    const step = async (label) => { const x = btn(label); if (!x) { bad.push(`geteilt: Knopf „${label}“ fehlt`); return false; } x.click(); await wait(400); return true; };
+    if (!text().includes("Anna hat „Party“ mit dir geteilt")) bad.push("geteilt: Hinweis auf Annas Liste fehlt");
+    if (!text().includes("Geteilt mit Ben") || !text().includes("ausgeblendet von Ben")) bad.push("geteilt: eigene Liste zeigt nicht, mit wem geteilt / wer ausgeblendet hat");
+    if (await step("Ansehen")) { if (!text().includes("Behalten")) bad.push("geteilt: Behalten/Ausblenden fehlt"); }
+    if (await step("Behalten")) { if (W.shared[0].state !== "kept") bad.push("geteilt: Behalten nicht gespeichert"); }
+    if (await step("Benachrichtigung an")) { if (W.shared[0].mute !== true) bad.push("geteilt: stumm schalten nicht gespeichert"); }
+    if (await step("Ausblenden")) {
+      if (W.shared[0].state !== "hidden") bad.push("geteilt: Ausblenden nicht gespeichert");
+      if (!text().includes("Ausgeblendete Listen")) bad.push("geteilt: ausgeblendete Liste nicht aufgeführt");
+    }
+    if (await step("Zurückholen")) { if (W.shared[0].state !== "kept" || W.sel !== "a:p1") bad.push("geteilt: Zurückholen geht nicht"); }
+    // umbenennen/löschen bei fremder Liste nicht angeboten (kein Admin)
+    if (root.querySelector('button[aria-label="Umbenennen"]') || root.querySelector('button[aria-label="Merkliste löschen"]')) bad.push("geteilt: fremde Liste lässt sich umbenennen/löschen");
+    // eigene Liste teilen: Carla dazu
+    const sel = root.querySelector('select[aria-label="Deine Merklisten"]'); sel.value = "l1"; sel.dispatchEvent(new Event("change")); await wait(500);
+    const share = root.querySelector('button[aria-label="Teilen"]');
+    if (!share) bad.push("geteilt: Teilen fehlt bei der eigenen Liste");
+    else {
+      share.click(); await wait(200);
+      const carla = [...root.querySelectorAll(".wsh-p")].find((l) => l.textContent.includes("Carla"));
+      carla.querySelector("input").checked = true;
+      await step("OK");
+      if (JSON.stringify(W.own[0].share) !== JSON.stringify({ all: false, users: ["b", "c"] })) bad.push("geteilt: Teilen nicht gespeichert: " + JSON.stringify(W.own[0].share));
+    }
+    return bad;
+  }));
+  await p3.close();
   const all = [...bad, ...errors.map((e) => "Seitenfehler: " + e)];
   console.log(all.length ? all.join("\n") : "OK");
   await b.close(); process.exit(all.length ? 1 : 0);

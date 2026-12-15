@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.5.0] – 2026-12-15
+
+### Added
+- **Share a watch list** (feature request #3, needs SmartLists 4.3). 👥 next to a watch list shares it with
+  everyone in the household or with chosen people. They see it with 👥 and the name of the person who shared it,
+  can add and remove products and get notified about offers at their own targets.
+  - Shared with you: **Keep** or **Hide** the first time; afterwards switch its notifications off or hide it.
+  - Hidden lists appear under "Hidden lists" with **Bring back**.
+  - A shared list you kept can be your standard list (★).
+  - Your own shared lists show who they are shared with and who hid them.
+- **Prices with a customer card** (e.g. Kaufland Card, field `xtra_price`) are shown as "💳 0,99 € with card" and,
+  with "I use bonus programmes", count when comparing prices.
+
+### Changed
+- **Watch list buttons use the same icons everywhere** instead of emoji, which every system draws differently.
+- **Fields and selects are readable in every theme**, also when the theme sets no secondary background colour.
+
 ## [1.4.0] – 2026-12-15
 
 ### Changed

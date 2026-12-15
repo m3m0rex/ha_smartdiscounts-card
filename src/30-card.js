@@ -295,6 +295,8 @@ class SmartDiscountsCard extends HTMLElement {
         this._watchItems = Array.isArray(r.items) ? r.items.map((x) => ({ name: x.name, list: x.list })) : (r.names || []).map((name) => ({ name }));
         this._watchLists = Array.isArray(r.lists) ? r.lists : null; this._watchSel = r.list || null; this._watchDefault = r.default || null;
         this._watchCanAll = typeof r.show_all === "boolean";
+        // geteilte Merklisten (SmartLists ab 4.3): ausgeblendete und mit wem man teilen kann
+        this._watchHidden = Array.isArray(r.hidden) ? r.hidden : []; this._watchPeople = Array.isArray(r.people) ? r.people : null;
         this._watchErr = "";
         await this._adoptLocalWatch();
         return;
@@ -442,10 +444,56 @@ class SmartDiscountsCard extends HTMLElement {
     } catch (e) { this._wlErr = (e && e.message) || this._t.error || "Error"; }
     this._sig = null; await this._refresh(true);
   }
+  // Teilen (nur mit SmartLists, nur eigene Listen): mit allen im Haushalt oder ausgewählten Personen
+  _watchSharePanel(cur) {
+    const t = this._t, share = cur.share || { all: false, users: [] };
+    const all = h("input", { type: "checkbox", checked: !!share.all });
+    const boxes = (this._watchPeople || []).map((p) => [p.id, h("input", { type: "checkbox", checked: (share.users || []).includes(p.id) }), p.name]);
+    const sync = () => boxes.forEach(([, b]) => { b.disabled = all.checked; }); all.addEventListener("change", sync); sync();
+    const close = () => { this._wlShare = false; this._wlErr = ""; this._render(); };
+    const save = () => { this._wlShare = false; this._watchListCmd({ share: { all: all.checked, users: all.checked ? [] : boxes.filter(([, b]) => b.checked).map(([id]) => id) } }); };
+    const label = (box, text) => h("label", { class: "wsh-p" }, box, " ", text);
+    return h("div", { class: "staged" }, h("div", { class: "bh" }, `👥 ${t.ws_title.replace("{name}", cur.name)}`),
+      h("div", { class: "foot", style: "text-align:left;padding:0 0 6px" }, t.ws_help),
+      label(all, t.ws_all),
+      boxes.length ? h("div", { class: "wsh-list" }, boxes.map(([, b, n]) => label(b, n))) : h("div", { class: "foot", style: "text-align:left" }, t.ws_nobody),
+      h("div", { class: "acts" }, h("button", { type: "button", class: "btn", onclick: close }, t.wl_cancel),
+        h("button", { type: "button", class: "btn pri", onclick: save }, t.wl_ok)));
+  }
+  // Wer eine geteilte eigene Liste behalten oder ausgeblendet hat
+  _watchShareInfo(cur) {
+    const t = this._t;
+    if (!cur || !cur.share) return null;
+    const m = cur.members || [], hidden = m.filter((x) => x.state === "hidden").map((x) => x.name);
+    const who = cur.share.all ? t.ws_with_all : m.map((x) => x.name).join(", ");
+    return h("div", { class: "foot", style: "text-align:left" }, `👥 ${t.ws_shared_with.replace("{who}", who || "–")}`,
+      hidden.length ? ` · ${t.ws_hidden_by.replace("{who}", hidden.join(", "))}` : "");
+  }
+  // Mit mir geteilt: beim ersten Mal „Behalten / Ausblenden“, danach Benachrichtigung an/aus und Ausblenden
+  _watchSharedBar(cur) {
+    const t = this._t, b = (label, title, onclick, cls = "btn") => h("button", { type: "button", class: cls, title, "aria-label": title, onclick }, label);
+    if (cur.state === "pending") return h("div", { class: "staged wsh-ask", role: "status" },
+      h("div", { style: "padding-bottom:6px" }, t.ws_offer.replace("{who}", cur.owner || "?").replace("{name}", cur.name)),
+      h("div", { class: "foot", style: "text-align:left;padding:0 0 8px" }, t.ws_offer_help),
+      h("div", { class: "acts" }, b(t.ws_hide, t.ws_hide, () => this._watchListCmd({ membership: "hidden" })),
+        b(t.ws_keep, t.ws_keep, () => this._watchListCmd({ membership: "kept" }), "btn pri")));
+    return h("div", { class: "foot", style: "text-align:left" }, `👥 ${t.ws_from.replace("{who}", cur.owner || "?")} · `,
+      b(cur.mute ? `🔕 ${t.ws_unmute}` : `🔔 ${t.ws_mute}`, cur.mute ? t.ws_unmute : t.ws_mute, () => this._watchListCmd({ mute: !cur.mute }), "btn wsh-b"), " ",
+      b(t.ws_hide, t.ws_hide, () => this._watchListCmd({ membership: "hidden" }), "btn wsh-b"));
+  }
+  // Ausgeblendete geteilte Listen: zurückholen
+  _watchHiddenBar() {
+    const t = this._t, hid = this._watchHidden || [];
+    if (!hid.length) return null;
+    return h("div", { class: "foot", style: "text-align:left" }, `${t.ws_hidden_lists}: `, hid.map((x, i) => [i ? " · " : "", `${x.name} (${x.owner})`, " ",
+      h("button", { type: "button", class: "btn wsh-b", onclick: () => { this._watchSel = x.id; this._watchListCmd({ membership: "kept" }); } }, t.ws_restore)]));
+  }
   _watchListBar() {
     const t = this._t, lists = this._watchLists;
     if (!(this._watchSmart || this._watchUser) || !lists) return null;
     const err = this._wlErr ? h("div", { class: "msg", role: "alert", style: "padding:4px 0;text-align:left;color:var(--error-color,#db4437)" }, this._wlErr) : null;
+    const curList = lists.find((x) => x.id === this._watchSel);
+    if (this._wlShare && curList && !curList.shared) return h("div", {}, this._watchSharePanel(curList), err);
     if (this._wlEdit) {
       const cur = lists.find((x) => x.id === this._watchSel);
       const input = h("input", { type: "text", class: "search", maxlength: "40", placeholder: t.wl_name, "aria-label": t.wl_name, value: this._wlEdit === "rename" && cur ? cur.name : "" });
@@ -462,15 +510,27 @@ class SmartDiscountsCard extends HTMLElement {
       if (this._watchCanAll) this._watchListCmd({ show_all: this._watchSel === "all" }); else { this._sig = null; this._refresh(true); }
     } },
       canAll || all ? h("option", { value: "all", selected: all }, t.wl_all) : null,
-      lists.map((x) => h("option", { value: x.id, selected: x.id === this._watchSel }, `${x.name} (${x.count})${x.id === this._watchDefault ? ` · ${t.wl_is_default}` : ""}`)));
-    const b = (label, title, onclick, cls = "btn") => h("button", { type: "button", class: cls, title, "aria-label": title, onclick }, label);
-    if (all) return h("div", {}, h("div", { class: "filters one", title: t.wl_private }, sel,
-      b("＋", t.wl_new, () => { this._wlEdit = "new"; this._wlErr = ""; this._render(); })), h("div", { class: "foot", style: "text-align:left" }, t.wl_all_hint), err);
-    return h("div", {}, h("div", { class: "filters one", title: t.wl_private }, sel,
-      b("＋", t.wl_new, () => { this._wlEdit = "new"; this._wlErr = ""; this._render(); }),
-      b("✎", t.wl_rename, () => { this._wlEdit = "rename"; this._wlErr = ""; this._render(); }),
-      this._watchSel === this._watchDefault ? null : b("★", t.wl_default, () => this._watchListCmd({ make_default: true })),
-      lists.length < 2 ? null : b(this._wlSure ? t.wl_delete_sure : "🗑", t.wl_delete, () => { if (this._wlSure) this._watchListCmd({ delete_list: true }); else { this._wlSure = true; this._render(); } }, this._wlSure ? "btn pri" : "btn")), err);
+      lists.map((x) => h("option", { value: x.id, selected: x.id === this._watchSel },
+        `${x.shared || x.share ? "👥 " : ""}${x.name} (${x.count})${x.id === this._watchDefault ? ` · ${t.wl_is_default}` : ""}${x.shared ? ` · ${x.owner}` : ""}${x.state === "pending" ? " · " + t.ws_new : ""}`)));
+    const b = (label, title, onclick, cls = "btn") => h("button", { type: "button", class: typeof label === "string" ? cls : `${cls} ico`, title, "aria-label": title, onclick }, label);
+    // geteilte Listen anderer, die noch auf „Behalten / Ausblenden“ warten – auch wenn gerade eine andere Liste offen ist
+    const pending = lists.filter((x) => x.shared && x.state === "pending" && x.id !== this._watchSel);
+    const ask = pending.length ? h("div", { class: "foot", style: "text-align:left" }, pending.map((x, i) => [i ? " · " : "",
+      `👥 ${t.ws_offer.replace("{who}", x.owner || "?").replace("{name}", x.name)} `,
+      h("button", { type: "button", class: "btn wsh-b", onclick: () => { this._watchSel = x.id; this._wlSure = false; this._sig = null; this._refresh(true); } }, t.ws_look)])) : null;
+    if (all) return h("div", {}, ask, h("div", { class: "filters one", title: t.wl_private }, sel,
+      b(icon("plus"), t.wl_new, () => { this._wlEdit = "new"; this._wlErr = ""; this._render(); })), h("div", { class: "foot", style: "text-align:left" }, t.wl_all_hint), this._watchHiddenBar(), err);
+    const shared = curList && curList.shared, admin = !!(this._hass.user && this._hass.user.is_admin);
+    const ownCount = lists.filter((x) => !x.shared).length;
+    return h("div", {}, ask, h("div", { class: "filters one", title: shared ? "" : (curList && curList.share ? t.ws_shared_title : t.wl_private) }, sel,
+      b(icon("plus"), t.wl_new, () => { this._wlEdit = "new"; this._wlErr = ""; this._render(); }),
+      shared && !admin ? null : b(icon("pencil"), t.wl_rename, () => { this._wlEdit = "rename"; this._wlErr = ""; this._render(); }),
+      // teilen: nur eigene Listen, nur mit SmartLists (dort gibt es die anderen Personen)
+      !shared && this._watchSmart && this._watchPeople ? b(icon("share"), t.ws_share, () => { this._wlShare = true; this._wlErr = ""; this._render(); }) : null,
+      // Standard-Liste (dorthin kommt Neues aus „Alle Merklisten“) – auch eine geteilte, wenn man sie behalten hat
+      this._watchSel === this._watchDefault || (shared && curList.state !== "kept") ? null : b(icon("star"), t.wl_default, () => this._watchListCmd({ make_default: true })),
+      (shared ? !admin : ownCount < 2) ? null : b(this._wlSure ? t.wl_delete_sure : icon("trash"), t.wl_delete, () => { if (this._wlSure) this._watchListCmd({ delete_list: true }); else { this._wlSure = true; this._render(); } }, this._wlSure ? "btn pri" : "btn")),
+      shared ? this._watchSharedBar(curList) : this._watchShareInfo(curList), this._watchHiddenBar(), err);
   }
   // Wo die Merkliste liegt – und, wenn Home Assistant sie gerade nicht liefert, der Fehler mit „Erneut versuchen“
   _watchNote() {
@@ -664,7 +724,7 @@ class SmartDiscountsCard extends HTMLElement {
     const row = (it) => {
       const o = this._noteOffer(it.note), n = this._countOf(it.text), exp = o && this._expiredNote(it.note), deals = o ? [] : this._matchesFor(it);
       const col = o ? (this._all.find((x) => x.store === o.store) || {}).color || "#888" : "";
-      const bonus = o && o.bonus ? ` · 🎁 ${o.bonus.kind === "pct" ? `${String(o.bonus.value).replace(".", ",")} %` : this._money(o.bonus.value)}` : "";
+      const bonus = o && o.bonus ? ` · ${this._bonusText(o, true)}` : "";
       const sub = o ? [h("span", { class: "store", style: `background:${col}` }, o.store), o.price != null ? ` ${this._money(o.price)}` : "", o.text ? ` · ${o.text}` : "", bonus,
         o.from ? [" ", h("span", { class: "soon" }, `⏳ ${t.sh_not_yet.replace("{date}", `${this._weekday(o.from)}, ${this._day(o.from)}`)}`)]
           : o.until ? [" · ", exp ? h("span", { class: "exp" }, t.expired) : `${t.until} ${this._day(o.until)}`] : "", nextHint(it, o)]
@@ -897,10 +957,13 @@ class SmartDiscountsCard extends HTMLElement {
     return o.bonus ? [store, " ", this._bonusEl(o)] : store;
   }
   // Bonus-Aktion deutlich kennzeichnen: es gibt Guthaben (nicht weniger zu zahlen), und nur mit der App des Markts
-  _bonusEl(o) {
+  _bonusEl(o) { return h("span", { class: "bonus" }, this._bonusText(o)); }
+  // „🎁 0,50 € Bonus“ – oder bei einem Preis mit Kundenkarte (Kaufland Card): „💳 0,99 € mit Karte“
+  _bonusText(o, short = false) {
     const t = this._t, b = o.bonus;
+    if (b.kind === "card") return `💳 ${(t.card_label || "{price} with card").replace("{price}", this._money(b.card)).replace("{store}", o.store)}`;
     const amount = b.kind === "pct" ? `${String(b.value).replace(".", ",")} %` : this._money(b.value);
-    return h("span", { class: "bonus" }, `🎁 ${t.bonus_label.replace("{amount}", amount).replace("{store}", o.store)}`);
+    return short ? `🎁 ${amount}` : `🎁 ${t.bonus_label.replace("{amount}", amount).replace("{store}", o.store)}`;
   }
   _priceChip(item, o, best, low) {
     const t = this._t, c = this._config, sel = this._sel[item.uid] && this._sel[item.uid].id === o.id;
@@ -908,7 +971,7 @@ class SmartDiscountsCard extends HTMLElement {
     return h("button", { type: "button", class: `pc ${best ? "best" : ""} ${sel ? "sel" : ""}`, title: o.name, "aria-pressed": String(!!sel),
       onclick: () => { if (sel) delete this._sel[item.uid]; else this._sel[item.uid] = o; this._render(); } },
       h("span", { class: "s" }, h("span", { class: "dot", style: `background:${o.color}` }), o.store, o.pct ? h("span", { class: "pct" }, `−${o.pct}%`) : null, best ? h("span", { class: "star", title: t.best }, "★") : null,
-        o.bonus ? h("span", { class: "bonus", "aria-label": t.bonus_label.replace("{amount}", "").replace("{store}", o.store).trim() }, "🎁") : null),
+        o.bonus ? h("span", { class: "bonus", "aria-label": this._bonusText(o) }, o.bonus.kind === "card" ? "💳" : "🎁") : null),
       h("b", {}, this._pr(o)), o.old ? h("s", {}, this._money(o.old)) : null, this._unitEl(o, low),
       h("span", { class: "x" }, o.name), extra ? h("span", { class: "x" }, extra) : null);
   }
@@ -1280,7 +1343,7 @@ class SmartDiscountsCard extends HTMLElement {
     const bonus = o.bonus ? { b: o.bonus.value, ...(o.bonus.kind === "pct" ? { bk: "pct" } : {}) } : {};
     if (smart) return `⚙OFFER:${JSON.stringify({ s: o.store, p: o.full ?? o.price, ...(o.old ? { o: o.old } : {}), ...(o.until ? { e: o.until } : {}), ...(o.soon && o.from ? { v: o.from } : {}), ...(o.category ? { c: String(o.category).slice(0, 60) } : {}), ...bonus, a: Math.floor(Date.now() / 1000) })}`;
     // Datum mit Jahr, damit sich ein abgelaufenes Angebot später erkennen lässt
-    const extra = o.bonus ? ` · 🎁 ${this._t.bonus_label.replace("{amount}", o.bonus.kind === "pct" ? `${o.bonus.value} %` : this._money(o.bonus.value)).replace("{store}", o.store)}` : "";
+    const extra = o.bonus ? ` · ${this._bonusText(o)}` : "";
     const start = o.soon && o.from ? ` · ${this._t.from} ${this._day(o.from)}${String(o.from).slice(0, 4)}` : "";
     return `🏷️ ${o.store} · ${this._money(o.full ?? o.price)}${extra}${start}${o.until ? ` · ${this._t.until} ${this._day(o.until)}${String(o.until).slice(0, 4)}` : ""} · ${o.name}`;
   }

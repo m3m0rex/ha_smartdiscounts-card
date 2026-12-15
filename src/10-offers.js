@@ -7,7 +7,7 @@ const STORES = [["nahkauf", "Nahkauf", "#c4161c"], ["rewe", "REWE", "#cc071e"], 
 // Feldnamen der Angebote: der erste vorhandene zählt (je Quelle mit `map:` überschreibbar)
 const FIELDS = { name: ["product", "title", "name", "product_name", "description"], price: ["price", "new_price", "discount_price", "offer_price", "sale_price", "price_euro", "current_price"],
   old_price: ["old_price", "regular_price", "original_price", "was_price", "oldPrice", "base_price_old"], image: ["picture_link", "image_url", "image", "picture", "img", "thumbnail"],
-  until: ["valid_until", "end_date", "valid_to", "until", "valid_through", "validTo"], from: ["valid_from", "start_date", "valid_start", "from", "validFrom", "starts"], unit: ["price_per_unit", "base_price", "unit_price", "grundpreis"], bonus: ["loyalty_bonus_value", "bonus_value", "bonus"], bonus_type: ["loyalty_bonus_type", "bonus_type"], category: ["category", "categories", "group"], discount: ["discount", "discount_percent", "savings"], brand: ["brand", "manufacturer"], store: ["store", "market", "retailer", "advertiser"] };
+  until: ["valid_until", "end_date", "valid_to", "until", "valid_through", "validTo"], from: ["valid_from", "start_date", "valid_start", "from", "validFrom", "starts"], unit: ["price_per_unit", "base_price", "unit_price", "grundpreis"], bonus: ["loyalty_bonus_value", "bonus_value", "bonus"], card_price: ["xtra_price", "card_price", "member_price", "loyalty_price", "app_price"], bonus_type: ["loyalty_bonus_type", "bonus_type"], category: ["category", "categories", "group"], discount: ["discount", "discount_percent", "savings"], brand: ["brand", "manufacturer"], store: ["store", "market", "retailer", "advertiser"] };
 const LIST_ATTRS = ["discounts", "offers", "deals", "items", "results", "products", "preview", "preview_discounts", "preview_offers", "upcoming", "next_week"];
 
 // Kinder eines Elements auf den neuen Stand bringen, ohne anzufassen, was schon an seinem Platz steht: gleiche Knoten
@@ -29,6 +29,21 @@ const h = (tag, attrs, ...kids) => {
   }
   e.append(...kids.flat(9).filter((x) => x != null && x !== false));
   return e;
+};
+// kleine Symbole (Material Design Icons) – überall gleich, statt Emoji, die jedes System anders zeichnet
+const ICONS = {
+  plus: "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",
+  pencil: "M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z",
+  share: "M16 17V19H2V17S2 13 9 13 16 17 16 17M12.5 7.5A3.5 3.5 0 1 0 9 11A3.5 3.5 0 0 0 12.5 7.5M15.94 13A5.32 5.32 0 0 1 18 17V19H22V17S22 13.37 15.94 13M15 4A3.39 3.39 0 0 0 13.07 4.59A5 5 0 0 1 13.07 10.41A3.39 3.39 0 0 0 15 11A3.5 3.5 0 0 0 15 4Z",
+  star: "M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z",
+  trash: "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z",
+};
+const icon = (name, size = 20) => {
+  if (typeof document.createElementNS !== "function") return { plus: "＋", pencil: "✎", share: "👥", star: "★", trash: "🗑" }[name] || "";  // ohne SVG (Tests)
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("width", size); svg.setAttribute("height", size); svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", ICONS[name]); path.setAttribute("fill", "currentColor"); svg.append(path);
+  return svg;
 };
 const get = (obj, path) => String(path).split(".").reduce((o, k) => (o == null ? o : o[k]), obj);
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -204,7 +219,10 @@ function collectOffers(hass, cfg) {
       const dm = String(pick(o, "discount") || "").match(/-?\s*(\d{1,2})\s*%/);
       const pct = dm ? +dm[1] : old && old > price ? Math.round((1 - price / old) * 100) : null;
       const label = st ? String(st) : store.label, dk = `${norm(label)}|${norm(name)}|${price}|${until || ""}`, twin = seen.get(dk);
-      const bonus = bonusOf(pick(o, "bonus"), pick(o, "bonus_type"));
+      // Preis mit Kundenkarte/App (Kaufland Card: xtra_price) – wie ein Bonus, nur dass man gleich weniger zahlt
+      const card = num(pick(o, "card_price"));
+      const bonus = bonusOf(pick(o, "bonus"), pick(o, "bonus_type"))
+        || (card != null && card > 0 && card < price ? { value: Math.round((price - card) * 100) / 100, kind: "card", card } : null);
       // dasselbe Angebot steht auch im Bonus-Sensor: der Bonus kommt an das schon gezählte Angebot
       if (twin) { if (bonus && !twin.bonus) twin.bonus = bonus; if (!twin.image) twin.image = pick(o, "image"); if (!twin.unit && unitText) { twin.unitText = String(unitText).replace(/ /g, " "); twin.unit = unitPrice(unitText); } if (!twin.category) twin.category = Array.isArray(cat) ? cat[0] : cat || ""; return; }
       out.push({ id: `${src.entity}#${i}`, name: String(name), price, old: old && old > price ? old : null, pct, brand: pick(o, "brand") || "", image: pick(o, "image"), until, today: until === today,
