@@ -3,7 +3,7 @@
 ## [1.5.1] – 2026-12-16
 
 ### Changed
-- **No fixed watch list products in the card editor when SmartLists is installed** (thanks for the feedback on #3).
+- **No fixed watch list products in the card editor when SmartLists is installed**.
   "Watch list: products" was a second way to a common list next to the shared watch lists and quickly led to
   duplicates. The editor now points to 👥 in the card instead. A card that still has such products offers
   **Move to a shared watch list**: it creates a watch list for everyone in the household with them and empties the
