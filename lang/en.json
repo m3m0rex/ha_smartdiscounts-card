@@ -250,5 +250,11 @@
   "ws_new": "new",
   "ws_look": "View",
   "ws_shared_title": "This watch list is shared.",
-  "card_label": "{price} with card"
+  "card_label": "{price} with card",
+  "e_watch_shared_hint": "A watch list for several people: in the card under Watch list, tap 👥 and share it.",
+  "e_watch_old": "This card still has {n} fixed products in the watch list",
+  "e_watch_old_help": "With SmartLists, shared watch lists do this better – editable in the card and switchable per person. Moving creates a watch list for everyone in the household and empties this field.",
+  "e_watch_move": "Move to a shared watch list",
+  "e_watch_move_name": "Shared watch list",
+  "e_watch_moved": "Moved: the products are now in the shared watch list “Shared watch list”. Don't forget to save."
 }

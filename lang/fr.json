@@ -250,5 +250,11 @@
   "ws_new": "nouvelle",
   "ws_look": "Voir",
   "ws_shared_title": "Cette liste est partagée.",
-  "card_label": "{price} avec la carte"
+  "card_label": "{price} avec la carte",
+  "e_watch_shared_hint": "Une liste pour plusieurs personnes : dans la carte, sous Liste de suivi, touchez 👥 et partagez-la.",
+  "e_watch_old": "Cette carte a encore {n} produits fixes dans la liste de suivi",
+  "e_watch_old_help": "Avec SmartLists, les listes partagées font mieux : modifiables dans la carte et désactivables par personne. Le transfert crée une liste pour tout le foyer et vide ce champ.",
+  "e_watch_move": "Transférer dans une liste partagée",
+  "e_watch_move_name": "Liste partagée",
+  "e_watch_moved": "Fait : les produits sont maintenant dans la liste partagée « Liste partagée ». N'oubliez pas d'enregistrer."
 }

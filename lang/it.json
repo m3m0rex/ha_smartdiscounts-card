@@ -250,5 +250,11 @@
   "ws_new": "nuova",
   "ws_look": "Vedi",
   "ws_shared_title": "Questa lista è condivisa.",
-  "card_label": "{price} con la carta"
+  "card_label": "{price} con la carta",
+  "e_watch_shared_hint": "Una lista per più persone: nella card, sotto Lista dei desideri, tocca 👥 e condividila.",
+  "e_watch_old": "Questa card ha ancora {n} prodotti fissi nella lista",
+  "e_watch_old_help": "Con SmartLists le liste condivise lo fanno meglio: modificabili nella card e disattivabili per persona. Spostandole si crea una lista per tutta la casa e questo campo si svuota.",
+  "e_watch_move": "Sposta in una lista condivisa",
+  "e_watch_move_name": "Lista condivisa",
+  "e_watch_moved": "Fatto: i prodotti sono ora nella lista condivisa «Lista condivisa». Non dimenticare di salvare."
 }

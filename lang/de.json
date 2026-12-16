@@ -250,5 +250,11 @@
   "ws_new": "neu",
   "ws_look": "Ansehen",
   "ws_shared_title": "Diese Merkliste ist geteilt.",
-  "card_label": "{price} mit Karte"
+  "card_label": "{price} mit Karte",
+  "e_watch_shared_hint": "Eine gemeinsame Merkliste für mehrere Personen: in der Karte unter Merkliste auf 👥 tippen und teilen.",
+  "e_watch_old": "Diese Karte hat noch {n} feste Produkte in der Merkliste",
+  "e_watch_old_help": "Mit SmartLists gibt es dafür geteilte Merklisten – bearbeitbar in der Karte und pro Person abschaltbar. Übernehmen legt eine Merkliste für alle im Haushalt an und leert dieses Feld.",
+  "e_watch_move": "In eine geteilte Merkliste übernehmen",
+  "e_watch_move_name": "Gemeinsame Merkliste",
+  "e_watch_moved": "Übernommen: Die Produkte stehen jetzt in der geteilten Merkliste „Gemeinsame Merkliste“. Speichern nicht vergessen."
 }

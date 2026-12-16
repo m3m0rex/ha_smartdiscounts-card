@@ -72,8 +72,9 @@ class SmartDiscountsCardEditor extends HTMLElement {
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true })); });
       this._hint = h("p", { style: "color:var(--secondary-text-color);font-size:.85rem;margin:12px 0 0" });
       this._targets = h("div", {});
+      this._watchMove = h("div", {});
       this._cats = h("div", {});
-      this.append(this._form, this._cats, this._targets, this._hint);
+      this.append(this._form, this._watchMove, this._cats, this._targets, this._hint);
     }
     // Übersichtlich auch ohne SmartLists: oben nur Liste und Märkte, der Rest in Abschnitten, die nach den Reitern benannt sind;
     // Felder, die nur mit SmartLists etwas bewirken, erscheinen nur, wenn es installiert ist.
@@ -88,14 +89,41 @@ class SmartDiscountsCardEditor extends HTMLElement {
       sec("sec_head", "mdi:page-layout-header", pick("title", "show_title", "tabs", "default_tab", "label_shop", "label_all", "label_watch", "show_tab_icons", "show_tab_counts", "show_app_hint")),
       sec("sec_shop", "mdi:cart-outline", [...pick(...(smart ? ["shop_view"] : []), "add_to", ...(smart ? ["mine_only"] : []), ...(LIST_TAB ? ["list_view", "collect_first"] : [])), smart && this._config.shop_view === "smartlists" ? flags("shop_clear_done") : null, LIST_TAB ? flags("hide_without_offer") : null]),
       sec("sec_all", "mdi:tag-multiple-outline", [...pick("all_view", "tile_flow", "group_by", "categories_open", ...(smart ? ["category_source"] : []), "max_per_store"), flags("show_images", "show_unit_price", "show_valid_until", "show_price_trend")]),
-      sec("sec_watch", "mdi:star-outline", pick("watch", "watch_view", "watch_all_offers", ...(smart ? [] : ["watch_list"]), "notify")),
+      // Mit SmartLists gibt es geteilte Merklisten – feste Produkte in der Karte („watch“) wären ein zweiter Weg zur
+      // gemeinsamen Liste und führen schnell zu Doppelten. Deshalb nur ohne SmartLists im Editor (YAML geht weiter).
+      sec("sec_watch", "mdi:star-outline", pick(...(smart ? [] : ["watch", "watch_list"]), "watch_view", "watch_all_offers", "notify")),
       sec("sec_src", "mdi:connection", [...pick("entities", "preview_entities", "preview_start", "match"), flags("use_bonus"), ...pick("currency_symbol")]),
       sec("sec_lock", "mdi:lock-outline", pick("locked"))].filter(Boolean);
     this._form.hass = this._hass; this._form.schema = grouped; this._form.data = { ...DEFAULTS, ...this._config };
     this._form.computeLabel = (s) => labels[s.name] || s.name;
     this._drawTargets(t);
+    this._drawWatchMove(t, smart);
     this._drawCats(t);
     this._hint.textContent = t.e_sources;
+  }
+  // Mit SmartLists: Hinweis auf geteilte Merklisten – und, wenn die Karte noch feste Produkte („watch“) hat, sie mit
+  // einem Klick in eine geteilte Merkliste (für alle im Haushalt) übernehmen; danach ist „watch“ leer.
+  _drawWatchMove(t, smart) {
+    const box = this._watchMove, terms = (Array.isArray(this._config.watch) ? this._config.watch : []).filter((x) => x && String(x.name || x).trim());
+    if (!smart) { box.replaceChildren(); return; }
+    const note = (text) => h("p", { style: "color:var(--secondary-text-color);font-size:.85rem;margin:8px 0 0" }, text);
+    if (!terms.length) { box.replaceChildren(note(this._moved ? t.e_watch_moved : t.e_watch_shared_hint)); return; }
+    const btn = h("button", { type: "button", style: "margin-top:8px;height:36px;border-radius:8px;padding:0 14px;font:inherit;cursor:pointer;border:none;background:var(--primary-color);color:var(--text-primary-color,#fff)" }, t.e_watch_move);
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        await this._hass.callWS({ type: "smartlists/watch_set", new_list: t.e_watch_move_name, share: { all: true, users: [] },
+          names: terms.map((x) => String(x.name || x).trim()) });
+        const next = { ...this._config }; delete next.watch;
+        this._config = next; this._moved = true;
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: next }, bubbles: true, composed: true }));
+        this._drawWatchMove(t, smart);
+      } catch (e) { btn.disabled = false; btn.textContent = (e && e.message) || t.error; }
+    });
+    box.replaceChildren(h("div", { style: "border:1px solid var(--divider-color);border-radius:12px;padding:12px 14px;margin-top:12px" },
+      h("b", {}, `⭐ ${t.e_watch_old.replace("{n}", terms.length)}`),
+      note(`${terms.slice(0, 6).map((x) => String(x.name || x)).join(", ")}${terms.length > 6 ? " …" : ""}`),
+      note(t.e_watch_old_help), btn));
   }
   // Markt-Kategorien verknüpfen: je Kategorie, die die Sensoren gerade liefern, ein Feld für den gewünschten Namen
   // (Vorschläge: die Kategorien von SmartLists und schon vergebene). Leer = unverändert, „keine“ = zählt nicht.

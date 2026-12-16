@@ -250,5 +250,11 @@
   "ws_new": "nowa",
   "ws_look": "Zobacz",
   "ws_shared_title": "Ta lista jest udostępniona.",
-  "card_label": "{price} z kartą"
+  "card_label": "{price} z kartą",
+  "e_watch_shared_hint": "Lista dla kilku osób: w karcie na liście obserwowanych dotknij 👥 i udostępnij.",
+  "e_watch_old": "Ta karta ma jeszcze {n} stałych produktów na liście",
+  "e_watch_old_help": "Ze SmartLists lepiej sprawdzają się listy udostępnione – edytowalne w karcie i wyłączane osobno. Przeniesienie tworzy listę dla całego domu i opróżnia to pole.",
+  "e_watch_move": "Przenieś do listy udostępnionej",
+  "e_watch_move_name": "Wspólna lista",
+  "e_watch_moved": "Gotowe: produkty są teraz na wspólnej liście „Wspólna lista”. Nie zapomnij zapisać."
 }
