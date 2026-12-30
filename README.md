@@ -24,7 +24,7 @@ A Home Assistant dashboard card that shows **supermarket offers matched with you
   the bonus taken off.
 - **Watch list:** products you are waiting to see on offer – with a notification if you like. With SmartLists every
   user has their own watch lists, stored in Home Assistant.
-- **Six languages:** German, English, French, Spanish, Italian, Polish – following the language of Home Assistant.
+- **Seven languages:** German, English, French, Spanish, Italian, Polish, Dutch – following the language of Home Assistant.
 - Works **on its own** – it only needs offer sensors and (optionally) a to-do list. With
   [SmartLists](https://github.com/m3m0rex/ha_smartlists) the selected offer appears as a badge on the item.
 
@@ -428,7 +428,9 @@ The card is an independent project and not affiliated with FaserF or the stores 
 ## Translations and development
 
 One file per language in `lang/` (`de.json` is the reference, `en.json` the fallback) – corrections and new languages
-are welcome as pull requests. The card is built from the parts in `src/`: `python3 scripts/build.py` writes
+are welcome as pull requests, or simply [open an issue](https://github.com/m3m0rex/ha_smartdiscounts-card/issues/new)
+and drag the changed file into it (if GitHub does not accept it, rename it to `.txt`). Only change the text after the
+colon and keep everything in curly brackets. The card is built from the parts in `src/`: `python3 scripts/build.py` writes
 `dist/ha_smartdiscounts-card.js`; `python3 -m pytest tests` runs the tests. Changes are listed in
 [CHANGELOG.md](CHANGELOG.md).
 

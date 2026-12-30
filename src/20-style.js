@@ -7,9 +7,9 @@ const STYLE = `
   ha-card { display:block; padding:14px 12px 12px; border-radius: var(--ha-card-border-radius, 12px); }
   .wrap { container-type:inline-size; }
   [hidden] { display:none !important; }
-  .head { display:flex; align-items:center; gap:8px; padding:0 4px 6px; }
-  .head h1 { margin:0; font-size:1.25rem; font-weight:500; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .head small { color:var(--secondary-text-color); font-size:.78rem; white-space:nowrap; }
+  .head { display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; padding:0 4px 6px; }
+  .head h1 { margin:0; font-size:1.25rem; font-weight:500; flex:1 0 auto; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .head small { color:var(--secondary-text-color); font-size:.78rem; min-width:0; overflow-wrap:anywhere; }  /* viele Märkte: umbrechen, sonst wird die Seite breiter als der Bildschirm */
   .tabs { display:flex; border-bottom:1px solid var(--divider-color,#ddd); margin-bottom:10px; }
   .tabs button { flex:1; background:none; border:0; border-bottom:2px solid transparent; color:var(--secondary-text-color); font:inherit; font-size:.9rem; padding:8px 4px; cursor:pointer; }
   .tabs button.on { color:var(--sd-accent); border-color:var(--sd-accent); font-weight:600; }

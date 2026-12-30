@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0] – 2026-12-30
+
+### Added
+- **Dutch (Nederlands)**: the card and its editor are available in Dutch when Home Assistant runs in Dutch.
+
+### Fixed
+- With many stores the line at the top no longer makes the page wider than the screen; it wraps now.
+
 ## [1.5.1] – 2026-12-16
 
 ### Changed

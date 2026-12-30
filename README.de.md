@@ -24,7 +24,7 @@ Eine Dashboard-Karte für Home Assistant, die **Supermarkt-Angebote mit deiner E
   mit abgezogenem Bonus verglichen.
 - **Merkliste:** Produkte, bei denen du auf ein Angebot wartest – auf Wunsch mit Benachrichtigung. Mit SmartLists hat
   jeder Benutzer eigene Merklisten, gespeichert in Home Assistant.
-- **Sechs Sprachen:** Deutsch, Englisch, Französisch, Spanisch, Italienisch, Polnisch – nach der Sprache von Home Assistant.
+- **Sieben Sprachen:** Deutsch, Englisch, Französisch, Spanisch, Italienisch, Polnisch, Niederländisch – nach der Sprache von Home Assistant.
 - Läuft **eigenständig** – nötig sind nur Angebots-Sensoren und (optional) eine To-do-Liste. Mit
   [SmartLists](https://github.com/m3m0rex/ha_smartlists) erscheint das gewählte Angebot als Badge am Artikel.
 
@@ -431,7 +431,10 @@ Die Karte ist ein eigenständiges Projekt und nicht mit FaserF oder den genannte
 ## Übersetzungen und Entwicklung
 
 Je Sprache eine Datei in `lang/` (`de.json` ist die Vorlage, `en.json` der Ersatz für fehlende Einträge) – Korrekturen
-und neue Sprachen gern als Pull Request. Die Karte entsteht aus den Teilen in `src/`: `python3 scripts/build.py` schreibt
+und neue Sprachen gern als Pull Request, oder einfach
+[ein Issue öffnen](https://github.com/m3m0rex/ha_smartdiscounts-card/issues/new) und die geänderte Datei hineinziehen
+(nimmt GitHub sie nicht an, in `.txt` umbenennen). Nur den Text nach dem Doppelpunkt ändern, alles in geschweiften
+Klammern bleibt. Die Karte entsteht aus den Teilen in `src/`: `python3 scripts/build.py` schreibt
 `dist/ha_smartdiscounts-card.js`; `python3 -m pytest tests` startet die Tests. Änderungen stehen im
 [CHANGELOG.md](CHANGELOG.md).
 

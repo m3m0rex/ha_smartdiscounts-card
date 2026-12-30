@@ -42,12 +42,14 @@ def test_version_is_a_release_number():
 
 def test_language_files_complete():
     files = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "lang").glob("*.json")}
-    assert {"de", "en", "fr", "es", "it", "pl"} <= set(files)
+    assert {"de", "en", "fr", "es", "it", "pl", "nl"} <= set(files)
     for lang, texts in files.items():
         assert all(isinstance(v, str) for v in texts.values()), lang
         assert not set(texts) - set(files["de"]), (lang, set(texts) - set(files["de"]))
-        if lang in ("de", "en", "fr", "es", "it", "pl"):
+        if lang in ("de", "en", "fr", "es", "it", "pl", "nl"):
             assert set(texts) == set(files["de"]), (lang, set(files["de"]) - set(texts))
+        for key, text in texts.items():  # Platzhalter wie {n} müssen erhalten bleiben
+            assert set(re.findall(r"\{\w+\}", text)) == set(re.findall(r"\{\w+\}", files["de"][key])), (lang, key)
 
 
 @NODE
